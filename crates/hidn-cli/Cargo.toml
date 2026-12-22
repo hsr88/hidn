@@ -1,0 +1,22 @@
+[package]
+name = "hidn-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+hidn-core.workspace = true
+hidn-windows.workspace = true
+clap = { version = "4.5", features = ["derive"] }
+rpassword = "7"
+anstream = "1"
+
+[[bin]]
+name = "hidn"
+path = "src/main.rs"

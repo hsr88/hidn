@@ -1,0 +1,55 @@
+name: Package Windows CLI
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+      - name: Validate tag and workspace version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Expected a vMAJOR.MINOR.PATCH tag'
+          }
+          $metadata = cargo +stable metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read workspace version' }
+          foreach ($package in $metadata.packages) {
+            if ("v$($package.version)" -cne $env:GITHUB_REF_NAME) { throw 'Tag and crate version differ' }
+          }
+      - run: cargo +stable test --workspace --locked
+      - name: Build with portable source paths
+        shell: pwsh
+        run: |
+          $env:CARGO_ENCODED_RUSTFLAGS = @(
+            "--remap-path-prefix=$env:USERPROFILE=/user",
+            "--remap-path-prefix=$env:GITHUB_WORKSPACE=/src"
+          ) -join [char]31
+          cargo +stable build --workspace --locked --release --target x86_64-pc-windows-msvc
+      - name: Package executable and checksum both files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts | Out-Null
+          Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/hidn.exe -Destination artifacts/
+          Set-Location artifacts
+          $zip = "hidn-$env:GITHUB_REF_NAME-windows-x86_64.zip"
+          Compress-Archive -LiteralPath hidn.exe -DestinationPath $zip -CompressionLevel Optimal
+          $expected = "hidn " + $env:GITHUB_REF_NAME.Substring(1)
+          if ((.\hidn.exe --version) -cne $expected) { throw 'Unexpected binary version' }
+          Expand-Archive -LiteralPath $zip -DestinationPath ../verify
+          if ((Get-FileHash ../verify/hidn.exe).Hash -ne (Get-FileHash hidn.exe).Hash) { throw 'Archive mismatch' }
+          @('hidn.exe', $zip) | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $_"
+          } | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hidn-${{ github.ref_name }}-windows-x86_64
+          path: artifacts/*
+          if-no-files-found: error

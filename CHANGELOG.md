@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+### Added
+
+- Windows CLI with password setup, authenticated list management, five hostname presets and explicit tab-closing preferences.
+- Exact IDNA-normalized host rules, paired IPv4/IPv6 entries, scoped UAC, recovery journal, backup, read-only plans and diagnostics.
+- Experimental Chrome and Edge UIA adapters with per-window revalidation and partial exit status when any tab cannot be verified.
+- Temporary-file and simulated browser tests, opt-in Windows browser fixtures and Windows build workflows.
+
+### Known limitations
+
+Some browsers expose only the selected tab’s hostname. Review all windows after locking, especially when the command returns exit code 2. See [the test record](docs/uia.md) for limitations.

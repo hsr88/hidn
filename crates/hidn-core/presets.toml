@@ -1,0 +1,11 @@
+# Exact hostnames only. Edit before building or use hidn add/remove after setup.
+social = [
+  "facebook.com", "www.facebook.com", "m.facebook.com",
+  "messenger.com", "www.messenger.com", "instagram.com", "www.instagram.com",
+  "x.com", "www.x.com", "twitter.com", "www.twitter.com", "tiktok.com", "www.tiktok.com",
+  "reddit.com", "www.reddit.com", "old.reddit.com"
+]
+messaging = ["messenger.com", "www.messenger.com", "web.whatsapp.com", "discord.com", "web.telegram.org"]
+email = ["mail.google.com", "gmail.com", "www.gmail.com", "outlook.live.com", "outlook.office.com", "mail.proton.me"]
+ai = ["chatgpt.com", "claude.ai", "gemini.google.com", "grok.com", "perplexity.ai", "www.perplexity.ai"]
+work = ["github.com", "www.github.com", "gitlab.com", "slack.com", "app.slack.com", "notion.so", "www.notion.so", "trello.com"]

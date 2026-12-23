@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## [0.1.0](https://github.com/hsr88/hidn/releases/tag/v0.1.0) (2026-12-23)
 
 ### Added
 

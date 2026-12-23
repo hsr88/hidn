@@ -1,6 +1,6 @@
 # Security policy
 
-Hidn 0.1.0 is a development build. Review the [security model and recovery steps](docs/security.md) before testing.
+Hidn 0.1.0 is the first Windows x64 release. The executable is unsigned and tab closing is experimental. Review the [security model and recovery steps](docs/security.md) before use.
 
 Report suspected vulnerabilities privately to Krystian Welcel (hsr88). Use the repository’s Security tab and choose **Report a vulnerability** if the option is available. Otherwise, request a private channel from the maintainer without disclosing details publicly.
 

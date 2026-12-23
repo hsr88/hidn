@@ -11,7 +11,9 @@
 
 Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected hostnames when you lend someone your computer. It can also make **one pass** over ordinary Chrome and Edge windows to close tabs whose hosts it can verify. The command then exits.
 
-The Windows x64 package by Krystian Welcel (hsr88) is named [`hidnrun` on npm](https://www.npmjs.com/package/hidnrun). You can also [build it from source](#build-from-source). Tab closing is experimental.
+[Download for Windows x64](https://github.com/hsr88/hidn/releases/download/v0.1.0/hidn-v0.1.0-windows-x86_64.zip) · [SHA-256 checksums](https://github.com/hsr88/hidn/releases/download/v0.1.0/SHA256SUMS.txt) · [Release notes](https://github.com/hsr88/hidn/releases/tag/v0.1.0)
+
+You can run Hidn with [`hidnrun` on npm](https://www.npmjs.com/package/hidnrun), published by Krystian Welcel (hsr88), or [build it from source](#build-from-source). Tab closing is experimental.
 
 ## Before you start
 
@@ -19,6 +21,16 @@ The Windows x64 package by Krystian Welcel (hsr88) is named [`hidnrun` on npm](h
 - Existing connections, cached pages, alternative resolvers, proxies, app notifications, other browsers and PWAs may still expose content. File verification does not test connectivity.
 - Closing tabs can discard drafts. The optional scan covers open profiles on the current interactive desktop. A matching tab can remain visible. Review all windows before handing over the computer.
 - Ctrl+Shift+T or session restore can reopen a closed tab. Hidn leaves history, cookies and sign-in data alone. It never reopens tabs on unlock. For stronger protection, use a separate Windows account.
+
+## Run the Windows download
+
+The executable is unsigned. In PowerShell, compare the hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`. Stop if they differ.
+
+```powershell
+Get-FileHash .\hidn-v0.1.0-windows-x86_64.zip -Algorithm SHA256
+```
+
+Extract the ZIP, open a normal PowerShell window in the extracted folder and run `.\hidn.exe --help`. No installer or Node.js runtime is required.
 
 ## Run with npm
 
@@ -52,10 +64,10 @@ The output is `target\release\hidn.exe`. No installer or PATH change is needed. 
 
 ## Quick start
 
-Open a normal PowerShell window. Use a disposable machine or VM for the first write test. If you installed Hidn globally, set `$hidn = "hidn"` instead of the local path. The first three commands after setup below leave the system file untouched.
+Open a normal PowerShell window in the folder containing `hidn.exe`. Use a disposable machine or VM for the first write test. If you installed Hidn globally, set `$hidn = "hidn"` instead of the local path. The first three commands after setup below leave the system file untouched.
 
 ```powershell
-$hidn = ".\target\release\hidn.exe"
+$hidn = ".\hidn.exe"
 & $hidn init
 & $hidn add private.example.test
 & $hidn lock --dry-run

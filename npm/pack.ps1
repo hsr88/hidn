@@ -6,6 +6,10 @@ $PSNativeCommandUseErrorActionPreference = $false
 node --test "$PSScriptRoot/launcher.test.cjs"
 if ($LASTEXITCODE -ne 0) { throw 'Launcher test failed.' }
 $exe = (Get-Item -LiteralPath $Binary).FullName
+# The CI runner has VC++ installed, so a version check alone missed this on clean Windows.
+if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe)) -match 'vcruntime140(?:_1)?\.dll\x00') {
+    throw 'The standalone CLI must not require the Visual C++ Redistributable.'
+}
 $manifest = Get-Content -Raw -LiteralPath "$PSScriptRoot/package.json" | ConvertFrom-Json
 $expected = "hidn $($manifest.version)"
 if ((& $exe --version) -cne $expected -or $LASTEXITCODE -ne 0) {

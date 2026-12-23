@@ -17,6 +17,9 @@ clap = { version = "4.5", features = ["derive"] }
 rpassword = "7"
 anstream = "1"
 
+[build-dependencies]
+static_vcruntime = "3"
+
 [[bin]]
 name = "hidn"
 path = "src/main.rs"

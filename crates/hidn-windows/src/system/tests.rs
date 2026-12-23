@@ -73,6 +73,15 @@ fn roundtrip_and_unlock_keep_external_changes() -> Result<()> {
     assert!(first.ends_with(original));
     assert_eq!(run(Command::Lock(None), false)?, USER.sites);
     assert_eq!(fs::read(&path)?, first);
+    // Desktop submits a whole edited list. This must remain compatible with
+    // subsequent incremental CLI changes, without unlocking between saves.
+    let updated = sites("one.test four.test");
+    assert_eq!(run(Command::Replace(updated.clone()), false)?, updated);
+    assert_eq!(store().load()?.unwrap().sites, updated);
+    assert_eq!(
+        run(Command::Replace(USER.sites.clone()), false)?,
+        USER.sites
+    );
     assert_eq!(run(Command::Add(sites("third.test")), false)?.len(), 3);
     assert_eq!(
         run(Command::Remove(sites("two.test")), false)?,

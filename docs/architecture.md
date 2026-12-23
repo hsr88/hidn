@@ -1,6 +1,6 @@
 # Hidn architecture
 
-Hidn 0.1.0 is a local, single-command Windows program. The workspace builds one executable. There is no installer, service, network client, extension, event listener or scheduled task in the product.
+Hidn 0.2.0 builds two Windows executables. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
 
 ## Dependencies and boundaries
 
@@ -9,8 +9,11 @@ Hidn 0.1.0 is a local, single-command Windows program. The workspace builds one 
 | `hidn-core` | Validated `Host` and ordered sets, embedded preset data, Argon2id verifier, configuration, transition plans, generic backend and tab outcome model |
 | `hidn-windows` | Win32 token and file handling, private configuration, fixed HOSTS path, UAC, COM MTA, UIA and browser layouts |
 | `hidn-cli` | clap arguments, hidden input, confirmations, user-facing diagnostics and exit codes |
+| `hidn-desktop` | Tauri 2 shell, native tray, Windows startup preference, isolated React frontend and authenticated desktop operations |
 
 The CLI decides which commands require authentication. A new front end must apply the same policy before disclosing the list, editing it, changing settings, resetting or unlocking. The core is free of console prompts, window handles and unsafe code. It can be reused by another interface. Win32 calls stay behind the Windows boundary. Only native 64-bit Windows is supported for the application. Use `cargo test -p hidn-core` for portable policy tests.
+
+Desktop opens the same private configuration and takes the same writer lease as the CLI. Its commands call the engine directly. App startup registration is per Windows user and independent of the shared configuration. The WebView uses embedded assets. Its capabilities cover window controls and receiving events. Only the Rust side can request startup changes. The elevated helper handles a pending transaction before Tauri or the single-instance plugin starts.
 
 ## State transitions
 

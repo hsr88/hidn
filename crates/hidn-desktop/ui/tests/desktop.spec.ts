@@ -1,0 +1,198 @@
+import { test, expect, type Page } from '@playwright/test'
+
+async function open(page: Page, ready = true, partial = false) {
+  // A test-only Tauri transport. It never writes a file or starts a native scan.
+  await page.addInitScript(
+    ({ ready, partial }) => {
+      const callbacks: ((event: unknown) => void)[] = []
+      const listeners: Record<string, number> = {}
+      let names = ['example.com', 'www.example.com', 'sample.test']
+      let startup = false
+      const state = {
+        ready,
+        close: false,
+        locked: false,
+        partial: false,
+        closed: null,
+        warning: null,
+      }
+      const snapshot = () => ({ ...state, count: names.length })
+      Object.assign(window, {
+        tray: (name: string, value: unknown) => callbacks[listeners[name]]({ payload: value }),
+        __TAURI_INTERNALS__: {
+          transformCallback: (cb: (event: unknown) => void) => callbacks.push(cb) - 1,
+          metadata: { currentWindow: { label: 'main' } },
+          invoke: async (cmd: string, params: any) => {
+            if (cmd === 'plugin:event|listen') {
+              listeners[params.event] = params.handler
+              return params.handler
+            }
+            if (cmd === 'forget') return
+            if (cmd === 'presets')
+              return {
+                ai: ['ai.test'],
+                email: ['mail.test'],
+                messaging: ['chat.test', 'abc.test'],
+                social: ['abc.test', 'social.test'],
+                work: ['work.test'],
+              }
+            if (cmd === 'normalize') {
+              if (!params.value.includes('.')) throw Error()
+              return params.value.trim().toLowerCase()
+            }
+            if (cmd !== 'perform') throw Error('Unexpected command')
+            const a = params.action
+            if (typeof a.password === 'string' && a.password.length < 10)
+              throw 'Incorrect password. Try again.'
+            switch (a.type) {
+              case 'initialize':
+                state.ready = true
+                names = a.sites
+                startup = a.startup
+                break
+              case 'lock':
+                state.locked = true
+                return { ...snapshot(), closed: partial ? 1 : null, partial }
+              case 'unlock':
+                window.dispatchEvent(new Event('blur'))
+                state.locked = false
+                break
+              case 'open':
+                return {
+                  ...snapshot(),
+                  ticket: 'temporary',
+                  ...(a.scope === 'settings' ? { startup } : { sites: names }),
+                }
+              case 'replace':
+              case 'preferences':
+                if (a.ticket !== 'temporary') throw Error()
+                if (a.sites) names = a.sites
+                else {
+                  state.close = a.close
+                  startup = a.startup ?? startup
+                }
+                break
+              case 'cancel':
+              case 'status':
+                break
+              default:
+                throw Error()
+            }
+            return snapshot()
+          },
+        },
+      })
+    },
+    { ready, partial },
+  )
+  await page.goto('/')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+}
+const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+const enter = async (page: Page) => {
+  await page.getByLabel('Password', { exact: true }).evaluate((node: HTMLInputElement) => {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    set.call(node, crypto.randomUUID())
+    node.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+async function check(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready)
+  expect(
+    await page.locator('.content').evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1)
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: '../../../target/desktop-' + name + '.png' })
+}
+
+test('first launch, exact website selection and optional startup', async ({ page }) => {
+  await open(page, false)
+  await expect(page.getByText('Step 1 of 3')).toBeVisible()
+  await check(page, 'start')
+  await click(page, 'Continue')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.evaluate(() => {
+    const value = crypto.randomUUID()
+    for (const input of document.querySelectorAll('input')) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  await click(page, 'Continue')
+  await click(page, 'Messaging')
+  await click(page, 'Social')
+  await expect(page.getByText('3 addresses')).toBeVisible()
+  await click(page, 'Social')
+  await expect(page.getByText('abc.test')).toBeVisible()
+  await expect(page.getByText('2 addresses')).toBeVisible()
+  await click(page, 'Social')
+  await page.getByLabel('Website address').fill('bad')
+  await click(page, 'Add website')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByLabel('Website address').fill('site.test')
+  await click(page, 'Add website')
+  await expect(page.getByText('4 addresses')).toBeVisible()
+  await check(page, 'sites')
+  await click(page, 'Continue')
+  await check(page, 'startup')
+  await page.getByRole('switch').click()
+  await click(page, 'Finish setup')
+  await expect(page.getByText('4 websites on your list')).toBeVisible()
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByRole('switch', { name: 'Start with Windows' })).toBeChecked()
+})
+test('lock, rejected password and successful unlock after UAC focus change', async ({ page }) => {
+  await open(page)
+  await expect(page.getByText('Sites are open')).toBeVisible()
+  await check(page, 'open')
+  await click(page, 'Lock websites')
+  await expect(page.getByText('Sites are locked')).toBeVisible()
+  await check(page, 'locked')
+  await click(page, 'Unlock websites')
+  await check(page, 'gate')
+  await page.getByLabel('Password', { exact: true }).press('a')
+  await click(page, 'Unlock websites')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await enter(page)
+  await click(page, 'Unlock websites')
+  await expect(page.getByText('Sites are open')).toBeVisible()
+})
+test('settings, tab preference, partial result and protected list', async ({ page }) => {
+  await open(page, true, true)
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByText('Save settings')).toBeVisible()
+  await check(page, 'settings')
+  await click(page, 'Change password')
+  await check(page, 'password')
+  await click(page, 'Keep current password')
+  await click(page, 'Save settings')
+  await page.getByRole('switch').click()
+  await enter(page)
+  await click(page, 'Confirm change')
+  await expect(page.getByRole('switch')).toBeChecked()
+  await click(page, 'Lock websites')
+  await expect(page.getByRole('status')).toContainText('Some tabs')
+  await click(page, 'Manage websites')
+  await enter(page)
+  await click(page, 'Continue')
+  await click(page, 'Remove sample.test')
+  await click(page, 'Save websites')
+  await expect(page.getByText('2 websites blocked on this PC')).toBeVisible()
+})
+test('tray routes request authentication and private fields disappear on blur', async ({
+  page,
+}) => {
+  await open(page)
+  await expect(page.getByText('Sites are open')).toBeVisible()
+  await page.evaluate(() => Reflect.get(window, 'tray')('navigate', 'websites'))
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByText('sample.test')).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(page.getByText('sample.test')).toHaveCount(0)
+  await expect(page.getByText('Sites are open')).toBeVisible()
+})

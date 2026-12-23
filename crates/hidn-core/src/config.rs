@@ -110,13 +110,15 @@ impl Config {
         Ok(())
     }
 
-    pub fn authenticate(&self, mut read: impl FnMut(usize) -> Result<Secret>) -> Result<()> {
+    pub fn verify_password(&self, password: Secret) -> Result<bool> {
         self.validate()?;
         let hash = PasswordHash::new(&self.password_phc)?;
+        Ok(password.len() <= 1024 && argon().verify_password(password.as_bytes(), &hash).is_ok())
+    }
+
+    pub fn authenticate(&self, mut read: impl FnMut(usize) -> Result<Secret>) -> Result<()> {
         for attempt in 1..=ATTEMPTS {
-            let password = read(attempt)?;
-            if password.len() <= 1024 && argon().verify_password(password.as_bytes(), &hash).is_ok()
-            {
+            if self.verify_password(read(attempt)?)? {
                 return Ok(());
             }
         }

@@ -5,6 +5,12 @@ Run from the root of a Windows x86-64 checkout on local NTFS. Use the same stabl
 ## Automated checks
 
 ```powershell
+npm --prefix crates/hidn-desktop/ui ci
+npm --prefix crates/hidn-desktop/ui run build
+Push-Location crates/hidn-desktop/ui
+npx playwright install --only-shell chromium
+npm test
+Pop-Location
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -24,6 +30,25 @@ The regular suite has no need for an interactive desktop. It never writes the sy
 | Simulated windows | Exact identities, duplicate hosts, active and background tabs, multiple windows, pin or missing button, incomplete lists or groups, multiple selection, changed URL, reorder, dialog, hung or failed action, blank replacement and a restored tab |
 | Windows temporary files | Private initialization and ACLs, writer lease, tampering, malformed or duplicate markers, external aliases, byte preservation, sharing failure, hard links, edits during lock, backup, rollback, repeat lock and unlock, active list updates, reset |
 
+## Desktop coverage
+
+The Playwright tests run the compiled interface against an isolated mock IPC transport. They cover first launch, presets, an invalid name, a manual entry, password gates, tray navigation, simulated UAC focus loss, tab warnings and private view dismissal. They do not use browser profiles from the machine. Rust tests use fake startup and browser adapters, an in-memory transaction backend and separate temporary-file Windows tests. No test registers a real login item.
+
+For manual release validation use a disposable Windows VM. Check startup in both modes, closing to the tray, left and right clicks, single-instance reactivation and exit. Exercise both directions of CLI and Desktop locking and unlocking. Check denial and approval under the same Windows account. Confirm that terminating Desktop, rebooting, disabling startup and moving the executable leave the block in place. Restore the verified binary and unlock. Confirm no second setup is required with an existing v0.1.0 configuration. Use disposable browser profiles only.
+
+### v0.2.0 VM results
+
+The local candidate was tested in a disposable, offline Windows 11 Enterprise LTSC x64 VM (build 26100). Desktop created the configuration from a standard user session. The first CLI build could not start because the VM lacked `VCRUNTIME140.dll`. The rebuilt CLI links the VC runtime statically. The same VM ran it without a separate runtime installation.
+
+| Check | Observed result |
+|---|---|
+| Desktop setup, then CLI lock | Closing Desktop hid the window. After UAC approval the CLI wrote both markers and the exact IPv4 and IPv6 rules for `probe.hidn.test`. |
+| Restart with startup enabled | The HOSTS hash stayed the same. Desktop started silently and reopening it showed the original process. Unlocking in Desktop with the shared password restored the original HOSTS bytes. |
+| Desktop lock, then CLI unlock | After disabling startup in Settings, locking and terminating Desktop, the rules stayed active. A second restart preserved the HOSTS hash without launching Desktop. CLI unlock restored the original bytes and kept the list. A repeat confirmed exit code 0. |
+| Decline the CLI lock prompt | The CLI returned 1, the file remained unchanged and status stayed inactive. |
+
+These checks covered the on-disk rules. Network requests, browser behavior, Windows 10 and migration from v0.1.0 were outside this VM run.
+
 ## Offline npm packaging
 
 Use PowerShell 7 on Windows x64 with x64 Node.js and npm. The Windows workflow uses Node.js 24. Build the Rust release first. Run these commands from the workspace root.
@@ -31,12 +56,12 @@ Use PowerShell 7 on Windows x64 with x64 Node.js and npm. The Windows workflow u
 ```powershell
 cargo build --workspace --locked --release
 pwsh -File ./npm/pack.ps1
-npx --offline --yes ./target/npm/hidnrun-0.1.0.tgz --help
+npx --offline --yes ./target/npm/hidnrun-0.2.0.tgz --help
 ```
 
 The source manifest is private to prevent accidental publication of a directory without the executable. The script checks the CLI version, stages the launcher with a specific executable and the MIT license, and builds a standalone archive. It checks the archive file list, launches the tarball with npx, tests a local install and an isolated global prefix, and compares both installed executables with the input by SHA-256. These checks use a temporary npm cache and no registry access. They never run setup or change system rules.
 
-The tag workflow uses `-Binary` to select the same path-remapped executable for npm and the ZIP. It stores the EXE, ZIP, npm tarball and checksums as workflow artifacts. Neither workflow publishes to npm or creates a GitHub Release. Keep the version in `npm/package.json` aligned with `Cargo.toml`.
+The tag workflow uses `-Binary` to select the same path-remapped CLI executable for npm and the ZIP. It stores both EXEs, the CLI ZIP, npm tarball and checksums as workflow artifacts. Neither workflow publishes to npm or creates a GitHub Release. Keep the versions in `npm/package.json`, the Desktop UI, Tauri configuration and `Cargo.toml` aligned.
 
 ## Opt-in interactive UIA tests
 

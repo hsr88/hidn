@@ -11,7 +11,7 @@ fn invoke(args: &[&str]) -> Output {
 #[test]
 fn help_version_presets_and_plain_output() {
     for (args, expected) in [
-        ("--version", "hidn 0.1.0"),
+        ("--version", concat!("hidn ", env!("CARGO_PKG_VERSION"))),
         ("--help", "Stay signed in. Stay private."),
         ("presets", "web.telegram.org"),
         ("lock --help", "--no-close-tabs"),

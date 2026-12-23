@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/hsr88/hidn/releases/tag/v0.2.0) (2026-12-23)
+
+- Added a portable Windows Desktop app built with Tauri 2, React and TypeScript. It uses the same Rust engine, version 1 configuration, password and rules as the CLI.
+- Added three-step setup, a cat tray menu, optional quiet startup, password-protected editing and a single verified update for whole-list changes.
+- Added Desktop tests and a separate Windows executable to the packaging workflow. The npm package continues to contain only the CLI.
+- Fixed CLI startup on Windows installations without the Visual C++ Redistributable by linking the VC runtime into the executable.
+
 ## [0.1.0](https://github.com/hsr88/hidn/releases/tag/v0.1.0) (2026-12-23)
 
 ### Added

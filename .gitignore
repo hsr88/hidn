@@ -18,6 +18,9 @@ SHA256SUMS.txt
 config.toml
 operation.lock
 /target/
+/crates/hidn-desktop/gen/
+/crates/hidn-desktop/ui/test-results/
+/crates/hidn-desktop/ui/playwright-report/
 /.lab/
 *.pdb
 *.rs.bk

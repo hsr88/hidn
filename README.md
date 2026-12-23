@@ -1,39 +1,76 @@
 <p align="center">
-  <img src="docs/assets/hidn-cat.svg" width="344" alt="The black Hidn cat peeking over a terminal" />
+  <img src="docs/assets/hidn-cat.svg" width="300" alt="The black Hidn cat peeking over a terminal" />
 </p>
 
-<h1 align="center">Hidn</h1>
+<h1 align="center">Hidn Desktop</h1>
 
 <p align="center">
-  <strong>Stay signed in. Stay private.</strong><br />
-  <a href="https://hidn.run">hidn.run</a> · <a href="#run-with-npm">npm and npx</a> · <a href="#commands">Commands</a> · <a href="LICENSE">MIT license</a>
+  A free website blocker for Windows 10 and 11 (x64)<br /><br />
+  <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-desktop.exe">Download Hidn Desktop v0.2.0</a></strong><br />
+  <a href="https://github.com/hsr88/hidn/releases/download/v0.2.0/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
 </p>
 
-Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected hostnames when you lend someone your computer. It can also make **one pass** over ordinary Chrome and Edge windows to close tabs whose hosts it can verify. The command then exits.
+A friend needs your laptop to print a ticket. You close WhatsApp Web, but a click on your bookmark could bring the whole conversation back. With [Hidn](https://hidn.run/) you can block new visits to the sites you choose while staying signed in.
 
-[Download for Windows x64](https://github.com/hsr88/hidn/releases/download/v0.1.0/hidn-v0.1.0-windows-x86_64.zip) · [SHA-256 checksums](https://github.com/hsr88/hidn/releases/download/v0.1.0/SHA256SUMS.txt) · [Release notes](https://github.com/hsr88/hidn/releases/tag/v0.1.0)
+<p align="center">
+  <img src="docs/assets/desktop-open.png" width="31%" alt="Hidn is ready to lock three sites" />
+  <img src="docs/assets/desktop-manage.png" width="31%" alt="Manage websites lets you edit individual addresses" />
+  <img src="docs/assets/desktop-locked.png" width="31%" alt="A sleeping cat shows that the three sites are locked" />
+</p>
 
-You can run Hidn with [`hidnrun` on npm](https://www.npmjs.com/package/hidnrun), published by Krystian Welcel (hsr88), or [build it from source](#build-from-source). Tab closing is experimental.
+## Get started
 
-## Before you start
+Save [hidn-desktop.exe](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-desktop.exe) somewhere you'll keep it. Double-click the file to open the app normally. You don't need an installer, a browser extension or a terminal. Desktop uses Microsoft Edge WebView2 Runtime.
 
-- **The block stays in place after a restart or shutdown.** `hidn lock` saves the rules in the Windows HOSTS file. You can close the terminal. Hidn doesn't need to run in the background. Use `hidn unlock` to remove the rules and keep your saved list.
-- HOSTS is machine-wide. Other Windows accounts are affected and can see the names. The password gates Hidn operations. It cannot stop an administrator or someone with access to your files.
-- Existing connections, cached pages, alternative resolvers, proxies, app notifications, other browsers and PWAs may still expose content. File verification does not test connectivity.
-- Closing tabs can discard drafts. The optional scan covers open profiles on the current interactive desktop. A matching tab can remain visible. Review all windows before handing over the computer.
-- Ctrl+Shift+T or session restore can reopen a closed tab. Hidn leaves history, cookies and sign-in data alone. It never reopens tabs on unlock. For stronger protection, use a separate Windows account.
+1. Choose a Hidn password of at least 10 characters. Keep it somewhere safe. You'll need it to unlock sites or edit your settings.
+2. On **Choose websites**, type an address such as `web.whatsapp.com` and click **+**. You can also pick a group like Messaging and remove the sites you don't need. Check the list before you continue.
+3. Choose whether to **Start with Windows**, then click **Finish setup**. If you already use the CLI on this Windows account, Hidn opens your existing setup.
+
+## Before you share your PC
+
+Save your work and close private tabs. Click **Lock websites** and approve the Windows prompt with the same account. When the cat falls asleep, the rules are in place. Try your usual bookmark in a new tab and check every open window before handing over the computer.
+
+When you get it back, click **Unlock websites**, enter your Hidn password and approve the change. Your list stays saved. You can open the sites again whenever you want.
+
+### What happens if I close Hidn?
+
+The **X** hides the window. Click the cat near the clock to bring it back, or right-click for shortcuts. If you enable startup, Hidn waits there quietly when you sign in.
+
+The block survives **Exit Hidn**, a restart and a full shutdown. Windows keeps the rules in its HOSTS file even when Hidn isn't running. Keep the app so you can unlock later. Turn off startup in Settings before moving it.
+
+### How do I change the list?
+
+Click **Manage websites**, enter your password and edit the addresses. Click **Save websites**. If the block is on, the changes take effect right away. Removing the last address lifts the block.
+
+Enter `facebook.com` and `www.facebook.com` separately. Blocking a page like `www.facebook.com/messages/` affects all of `www.facebook.com`, including the feed. See the [Facebook guide](https://hidn.run/guides/block-facebook-on-windows) for an example.
+
+### Can Hidn close tabs for me?
+
+**Close matching tabs** is optional and experimental. Each time you lock, Hidn checks Chrome and Edge once. It can only close a tab if it can verify the address. Background tabs often stay open. Save drafts before turning this on. Unlocking won't reopen anything.
+
+### What can someone still see?
+
+A tab that has already loaded, a notification or a restored session can still show messages. Hidn leaves your history, cookies and passwords alone. A cached page or an existing connection may still work. Some browsers, apps and proxies use their own address lookup.
+
+The rules affect everyone on this PC. Other users can see blocked addresses in HOSTS. Your password protects actions in Hidn. Anyone with access to your files or administrator rights may be able to change the rules. If the person borrowing your PC needs more than a quick turn, [switch Windows accounts](https://hidn.run/guides/lending-your-laptop).
 
 ## Run the Windows download
 
-The executable is unsigned. In PowerShell, compare the hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`. Stop if they differ.
+The executables are unsigned. Windows may show an unknown publisher. Only approve a change you started. To check a download, get [SHA256SUMS.txt](https://github.com/hsr88/hidn/releases/download/v0.2.0/SHA256SUMS.txt) and compare the line for your file with its SHA-256 hash. You can do that in PowerShell in your download folder.
 
 ```powershell
-Get-FileHash .\hidn-v0.1.0-windows-x86_64.zip -Algorithm SHA256
+Get-FileHash .\hidn-desktop.exe -Algorithm SHA256
 ```
 
-Extract the ZIP, open a normal PowerShell window in the extracted folder and run `.\hidn.exe --help`. No installer or Node.js runtime is required.
+If the values differ, don't run the file.
 
-## Run with npm
+## Command line version
+
+The [CLI download](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn.exe) and [CLI ZIP](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-v0.2.0-windows-x86_64.zip) are optional. If you use the ZIP, extract it first. Open PowerShell in the folder with `hidn.exe` and run `.\hidn.exe --help`.
+
+Desktop and the CLI share the same password, list, tab preference and rules on your Windows account. You can lock with one and unlock with the other. If you've already set up Desktop, skip `hidn init`.
+
+### Run with npm
 
 With x64 Node.js and npm on Windows, open a normal PowerShell window. Run these commands to see the help and built-in presets without changing your settings.
 
@@ -51,19 +88,7 @@ hidn --version
 
 The [npm package](https://www.npmjs.com/package/hidnrun) by `hsr88` includes the native Windows executable. The launcher passes commands to it and preserves the interactive console and exit codes. There are no package dependencies or installation scripts. If you need to unlock offline, install it before locking or keep a verified copy of `hidn.exe`. The standalone executable works without Node.js.
 
-## Build from source
-
-Use a native x86-64 Windows 10 or 11 machine with stable Rust MSVC (1.90 or later), Visual Studio C++ Build Tools and a Windows SDK. The application was tested on Windows 11. From the workspace root run the following commands.
-
-```powershell
-cargo build --locked --release
-.\target\release\hidn.exe --version
-.\target\release\hidn.exe --help
-```
-
-The output is `target\release\hidn.exe`. No installer or PATH change is needed. The executable runs locally without a service, extension or outbound network client. Only the opt-in browser **tests** use loopback fixtures. See [testing](docs/testing.md) for all checks, including [offline npm packaging](docs/testing.md#offline-npm-packaging).
-
-## Quick start
+### Set up the CLI on a new account
 
 Open a normal PowerShell window in the folder containing `hidn.exe`. Use a disposable machine or VM for the first write test. If you installed Hidn globally, set `$hidn = "hidn"` instead of the local path. The first three commands after setup below leave the system file untouched.
 
@@ -89,6 +114,10 @@ For everyday use, choose exactly the names your browser uses. Remove the example
 ```
 
 ## Commands
+
+<details>
+<summary>Show the full CLI reference</summary>
+
 
 Use `hidn` below as shorthand for the executable path.
 
@@ -137,7 +166,7 @@ Neither tested browser supplied a reliable background URL on its native tabs. If
 Here is an example of a partial result with one browser open.
 
 ```text
-hidn 0.1.0
+hidn 0.2.0
 
 HOSTS rules active for 2 hostnames.
 Chrome   2 matching tab(s) closed, 1 tab(s) skipped, host unavailable
@@ -152,10 +181,28 @@ Check them before sharing your computer.
 | 1 | Invalid arguments, cancellation, authentication, diagnostics, configuration or HOSTS failure |
 | 2 | HOSTS confirmed, browser result partial. Unverified tabs or actions may remain |
 
+</details>
+
 ## Diagnostics, recovery and uninstall
 
-Run `hidn doctor` first. A successful COM check alone cannot establish browser compatibility. If UAC was denied, retry as the original user. If a write was interrupted, the next modifying command compares the managed block with both journal states. Stop on conflicts. The [recovery guide](docs/security.md#recovery) covers damaged markers, lost passwords, private ACLs and backup review.
+If you use Desktop, click **Unlock websites** before removing the app. In Settings, turn off **Start with Windows**, save, then right-click the cat by the clock and choose **Exit Hidn**. Deleting the EXE leaves your list and settings on this computer.
 
-To uninstall, run `hidn reset`, verify the managed block is gone, then remove the executable or run `npm uninstall --global hidnrun`. Removing the package alone leaves HOSTS rules and saved settings in place. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
+For a read-only check, run `hidn doctor` with the CLI. A successful COM check alone cannot establish browser compatibility. If UAC was denied, retry as the original user. If a write was interrupted, the next modifying command compares the managed block with both journal states. Stop on conflicts. The [recovery guide](docs/security.md#recovery) covers damaged markers, lost passwords, private ACLs and backup review.
+
+To erase the saved configuration, run `hidn reset`, verify the managed block is gone, then remove the executable or run `npm uninstall --global hidnrun`. Removing the package alone leaves HOSTS rules and saved settings in place. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
+
+## Build from source
+
+Use a native x86-64 Windows 10 or 11 machine with stable Rust MSVC (1.90 or later), Visual Studio C++ Build Tools and a Windows SDK. Building Desktop also requires Node.js 24 and npm. From the workspace root run the following commands.
+
+```powershell
+npm --prefix crates/hidn-desktop/ui ci
+npm --prefix crates/hidn-desktop/ui run build
+cargo build --locked --release
+.\target\release\hidn.exe --version
+.\target\release\hidn.exe --help
+```
+
+The outputs are `target\release\hidn-desktop.exe` and `target\release\hidn.exe`. The React app and fonts are embedded in Desktop. For a CLI-only build without Node.js, run `cargo build -p hidn-cli --locked --release`. See [testing](docs/testing.md) for all checks, including [offline npm packaging](docs/testing.md#offline-npm-packaging).
 
 [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)

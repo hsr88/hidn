@@ -10,6 +10,7 @@ pub enum Command {
     Unlock,
     Add(Sites),
     Remove(Sites),
+    Replace(Sites),
     Reset,
     SetCloseTabs(bool),
 }
@@ -48,6 +49,7 @@ impl Plan {
             Command::Unlock | Command::Reset => after.clear(),
             Command::Add(sites) => next.sites.extend(sites),
             Command::Remove(sites) => next.sites.retain(|s| !sites.contains(s)),
+            Command::Replace(sites) => next.sites = sites,
             Command::SetCloseTabs(enabled) => next.close_tabs = enabled,
         }
         ensure!(next.sites.len() <= MAX_SITES, "Too many hostnames");

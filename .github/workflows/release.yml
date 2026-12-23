@@ -1,4 +1,4 @@
-name: Package Windows CLI
+name: Package Windows CLI and Desktop
 on:
   push:
     tags: ['v*']
@@ -23,6 +23,15 @@ jobs:
           foreach ($package in $metadata.packages) {
             if ("v$($package.version)" -cne $env:GITHUB_REF_NAME) { throw 'Tag and crate version differ' }
           }
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build Desktop assets
+        working-directory: crates/hidn-desktop/ui
+        run: |
+          npm ci
+          npm run build
       - run: cargo +stable test --workspace --locked
       - name: Build with portable source paths
         shell: pwsh
@@ -32,10 +41,6 @@ jobs:
             "--remap-path-prefix=$env:GITHUB_WORKSPACE=/src"
           ) -join [char]31
           cargo +stable build --workspace --locked --release --target x86_64-pc-windows-msvc
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          package-manager-cache: false
       - name: Pack and test the npm tarball offline
         shell: pwsh
         run: ./npm/pack.ps1 -Binary target/x86_64-pc-windows-msvc/release/hidn.exe
@@ -44,6 +49,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path artifacts | Out-Null
           Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/hidn.exe -Destination artifacts/
+          Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/hidn-desktop.exe -Destination artifacts/
           Set-Location artifacts
           $zip = "hidn-$env:GITHUB_REF_NAME-windows-x86_64.zip"
           $npm = "hidnrun-$($env:GITHUB_REF_NAME.Substring(1)).tgz"
@@ -53,7 +59,10 @@ jobs:
           if ((.\hidn.exe --version) -cne $expected) { throw 'Unexpected binary version' }
           Expand-Archive -LiteralPath $zip -DestinationPath ../verify
           if ((Get-FileHash ../verify/hidn.exe).Hash -ne (Get-FileHash hidn.exe).Hash) { throw 'Archive mismatch' }
-          @('hidn.exe', $zip, $npm) | ForEach-Object {
+          if ((Get-Item hidn-desktop.exe).VersionInfo.ProductVersion -cne $env:GITHUB_REF_NAME.Substring(1)) {
+            throw 'Unexpected Desktop version'
+          }
+          @('hidn-desktop.exe', 'hidn.exe', $zip, $npm) | ForEach-Object {
             $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $_"
           } | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii

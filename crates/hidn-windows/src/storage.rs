@@ -10,7 +10,6 @@ use std::{
     },
     path::{Path, PathBuf},
 };
-use tempfile::NamedTempFile;
 use windows::Win32::{
     Foundation::HANDLE,
     Storage::FileSystem::*,
@@ -164,7 +163,7 @@ impl Guard {
         let path = self.store.path();
         if let Some(cfg) = cfg {
             cfg.validate()?;
-            let mut tmp = NamedTempFile::new_in(&self.store.dir)?;
+            let mut tmp = security::private_config_temp(&self.store.dir)?;
             tmp.write_all(toml::to_string_pretty(cfg)?.as_bytes())?;
             tmp.as_file().sync_all()?;
             if self.expected.is_none() {

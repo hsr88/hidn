@@ -89,7 +89,16 @@ For **v0.3.1**, we're focusing on what happens when you lock a site while your b
 - [ ] Improve how Hidn closes matching tabs in Chrome and Edge. Leave a tab open if Hidn can't verify its address.
 - [ ] Investigate whether Hidn can immediately disconnect a blocked site without interrupting other sites that share the connection.
 
-See the [full roadmap](docs/roadmap.md) for later ideas, including temporary unlocks and keyboard shortcuts.
+### Ideas for future releases
+
+- [ ] **Smart Domains** — When you add `facebook.com`, choose whether to include `www.facebook.com` and `m.facebook.com` too.
+- [ ] **Quick Lock** — Lock your sites with a keyboard shortcut such as `Ctrl + Alt + L`.
+- [ ] **Temporary Unlock** — Enter your password to unlock sites for 5, 15 or 30 minutes. Hidn locks them again when time runs out.
+- [ ] **Auto Lock** — Automatically block your sites when you lock Windows or put your PC to sleep.
+- [ ] **Privacy Check** — Click once to check the block and see whether any browser tabs still need a manual check.
+- [ ] **Profiles** — Save separate lists for Privacy, Work or Social and choose which one to block.
+
+See the [full roadmap](docs/roadmap.md) for details and release plans.
 
 ## Command line version
 

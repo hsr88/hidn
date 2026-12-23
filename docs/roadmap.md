@@ -11,6 +11,17 @@ These are the plans for the next update. Whether Hidn can safely interrupt an ex
 
 Test a fresh browser session alongside one that already has the site open. Check both locking and unlocking in Desktop and the CLI.
 
+## Ideas for future releases
+
+These features are under consideration. Release dates are open.
+
+- **Smart Domains** — Suggest related addresses when someone adds a site. For example, offer `www.facebook.com` and `m.facebook.com` alongside `facebook.com`. Add only the exact addresses the user selects.
+- **Quick Lock** — Let users choose a system-wide shortcut such as `Ctrl + Alt + L` to lock their sites while Hidn is in the tray. Check for shortcut conflicts and keep the Windows approval prompt.
+- **Temporary Unlock** — Require the Hidn password to unlock sites for 5, 15 or 30 minutes. Before shipping, test what happens if the timer expires while the PC is asleep, Hidn is closed or Windows is restarting.
+- **Auto Lock** — Offer separate triggers for locking Windows and putting the PC to sleep. Test whether Windows can apply the rules before the next session starts, including when administrator approval is required.
+- **Privacy Check** — Add a button that checks the saved rules and Windows address lookups, then reports any Chrome or Edge tabs Hidn couldn't verify. Run the check without closing tabs or changing the block.
+- **Profiles** — Let users create named lists such as Privacy, Work and Social. Show which list is active and require the password before editing lists or switching profiles.
+
 ## Release history and longer-term ideas
 
 | Version | Scope |

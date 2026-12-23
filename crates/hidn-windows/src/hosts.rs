@@ -30,12 +30,14 @@ fn decode(bytes: &[u8]) -> Result<(Encoding, Vec<u8>)> {
     };
     ensure!(bytes.len().is_multiple_of(2), "Invalid UTF-16 HOSTS");
     let words: Vec<u16> = bytes[2..]
-        .chunks_exact(2)
-        .map(|p| {
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&p| {
             if matches!(encoding, Encoding::Little) {
-                u16::from_le_bytes([p[0], p[1]])
+                u16::from_le_bytes(p)
             } else {
-                u16::from_be_bytes([p[0], p[1]])
+                u16::from_be_bytes(p)
             }
         })
         .collect();

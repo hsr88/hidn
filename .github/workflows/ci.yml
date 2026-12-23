@@ -2,9 +2,9 @@ name: Windows CLI
 on:
   push:
     branches: ['**']
-    paths: ['Cargo.*', 'crates/**', '.github/workflows/ci.yml']
+    paths: ['Cargo.*', 'crates/**', 'npm/**', '.github/workflows/ci.yml']
   pull_request:
-    paths: ['Cargo.*', 'crates/**', '.github/workflows/ci.yml']
+    paths: ['Cargo.*', 'crates/**', 'npm/**', '.github/workflows/ci.yml']
 permissions:
   contents: read
 jobs:
@@ -19,3 +19,10 @@ jobs:
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo +stable test --locked --workspace
       - run: cargo +stable build --workspace --locked --release
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test npm and npx offline
+        shell: pwsh
+        run: ./npm/pack.ps1

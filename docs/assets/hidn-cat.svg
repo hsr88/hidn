@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="488 294 608 206" fill="#140f0b" stroke-linejoin="round" stroke-linecap="round">
+  <title>Hidn's black cat peeking over the terminal</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #tail { transform-origin: 981px 468px; animation: wag 3.6s ease-in-out infinite; }
+      #eyes { transform-origin: 792px 431px; animation: blink 6.4s ease-in-out infinite; }
+      @keyframes wag { 25% { transform: rotate(6deg); } 75% { transform: rotate(-8deg); } }
+      @keyframes blink { 0%, 63%, 67%, 100% { transform: scaleY(1); } 65% { transform: scaleY(.055); } }
+    }
+  </style>
+  <defs>
+    <clipPath id="rim"><path d="M488 294h608v174H488Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#rim)" stroke="#d3ae8d" stroke-width="5">
+    <path id="tail" d="M963 485C995 442 971 365 1042 354C1061 351 1075 357 1075 370
+      C1075 379 1068 385 1057 385C1005 384 1022 443 993 486Z"/>
+    <path d="M651 479Q647 429 678 396Q687 350 696 324
+      C699 314 703 313 711 319Q730 334 756.5 361.5
+      Q793 355 829.5 362Q855 339 881 322C891 316 894 318 896 328
+      Q903 368 906 397Q931 422 932 478Z"/>
+  </g>
+  <g id="eyes">
+    <path fill="#ffd18d" d="M710 421C715 403 737 396 754 405C772 415 777 440 765 451
+      C751 465 724 459 714 444Q707 434 710 421Z
+      M873 421C868 403 846 396 829 405C811 415 806 440 818 451
+      C832 465 859 459 869 444Q876 434 873 421Z"/>
+    <ellipse cx="756.5" cy="449" rx="10" ry="11.8"/>
+    <ellipse cx="826.5" cy="449" rx="10" ry="11.8"/>
+  </g>
+  <path d="M503 468H1081" stroke="#d3ae8d" stroke-width="7"/>
+  <g stroke="#d3ae8d" stroke-width="4">
+    <path d="M601 466C601 447 620 433 640 433C663 433 679 448 679 465
+      Q679 487 654 480Q644 491 628 483Q601 491 601 466Z"/>
+    <path d="M975 466C975 447 959 433 938 433C916 433 899 448 899 465
+      Q899 487 922 480Q934 491 947 483Q975 493 975 466Z"/>
+    <path fill="none" stroke="#fff0d8" stroke-width="3" d="M622 462Q621 474 628 482M647.5 459Q649 473 654 480
+      M953 462Q952 475 947 482M928 459Q925 470 922.5 480"/>
+  </g>
+</svg>

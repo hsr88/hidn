@@ -13,6 +13,7 @@ node_modules/
 *.bak
 *.exe
 *.zip
+*.tgz
 SHA256SUMS.txt
 config.toml
 operation.lock

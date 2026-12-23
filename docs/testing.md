@@ -24,6 +24,20 @@ The regular suite has no need for an interactive desktop. It never writes the sy
 | Simulated windows | Exact identities, duplicate hosts, active and background tabs, multiple windows, pin or missing button, incomplete lists or groups, multiple selection, changed URL, reorder, dialog, hung or failed action, blank replacement and a restored tab |
 | Windows temporary files | Private initialization and ACLs, writer lease, tampering, malformed or duplicate markers, external aliases, byte preservation, sharing failure, hard links, edits during lock, backup, rollback, repeat lock and unlock, active list updates, reset |
 
+## Offline npm packaging
+
+Use PowerShell 7 on Windows x64 with x64 Node.js and npm. The Windows workflow uses Node.js 24. Build the Rust release first. Run these commands from the workspace root.
+
+```powershell
+cargo build --workspace --locked --release
+pwsh -File ./npm/pack.ps1
+npx --offline --yes ./target/npm/hidn-0.1.0.tgz --help
+```
+
+The source manifest is private to prevent accidental publication of a directory without the executable. The script checks the CLI version, stages the launcher with a specific executable and the MIT license, and builds a standalone archive. It checks the archive file list, launches the tarball with npx, tests a local install and an isolated global prefix, and compares both installed executables with the input by SHA-256. These checks use a temporary npm cache and no registry access. They never run setup or change system rules.
+
+The tag workflow uses `-Binary` to select the same path-remapped executable for npm and the ZIP. It stores the EXE, ZIP, npm tarball and checksums as workflow artifacts. Neither workflow publishes to npm or creates a GitHub Release. Keep the version in `npm/package.json` aligned with `Cargo.toml`.
+
 ## Opt-in interactive UIA tests
 
 Use a dedicated non-elevated interactive Windows desktop. Do not interact with the fixture during the run. The tests temporarily display their own windows above other windows. They do not require any personal profiles, accounts, remote debugging, WebDriver, screenshot or external test site.

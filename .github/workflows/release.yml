@@ -32,19 +32,28 @@ jobs:
             "--remap-path-prefix=$env:GITHUB_WORKSPACE=/src"
           ) -join [char]31
           cargo +stable build --workspace --locked --release --target x86_64-pc-windows-msvc
-      - name: Package executable and checksum both files
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pack and test the npm tarball offline
+        shell: pwsh
+        run: ./npm/pack.ps1 -Binary target/x86_64-pc-windows-msvc/release/hidn.exe
+      - name: Package Windows files and checksum all artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path artifacts | Out-Null
           Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/hidn.exe -Destination artifacts/
           Set-Location artifacts
           $zip = "hidn-$env:GITHUB_REF_NAME-windows-x86_64.zip"
+          $npm = "hidn-$($env:GITHUB_REF_NAME.Substring(1)).tgz"
+          Copy-Item -LiteralPath "../target/npm/$npm" -Destination .
           Compress-Archive -LiteralPath hidn.exe -DestinationPath $zip -CompressionLevel Optimal
           $expected = "hidn " + $env:GITHUB_REF_NAME.Substring(1)
           if ((.\hidn.exe --version) -cne $expected) { throw 'Unexpected binary version' }
           Expand-Archive -LiteralPath $zip -DestinationPath ../verify
           if ((Get-FileHash ../verify/hidn.exe).Hash -ne (Get-FileHash hidn.exe).Hash) { throw 'Archive mismatch' }
-          @('hidn.exe', $zip) | ForEach-Object {
+          @('hidn.exe', $zip, $npm) | ForEach-Object {
             $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $_"
           } | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii

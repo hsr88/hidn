@@ -1,0 +1,21 @@
+{
+  "name": "hidn",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows CLI to block selected hostnames and optionally close verified Chrome and Edge tabs before lending your computer.",
+  "license": "MIT",
+  "author": "Krystian Welcel (hsr88)",
+  "homepage": "https://hidn.run/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hsr88/hidn.git",
+    "directory": "npm"
+  },
+  "keywords": ["windows", "cli", "privacy", "hosts", "rust"],
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "bin": {
+    "hidn": "bin/hidn.cjs"
+  },
+  "files": ["bin/hidn.cjs", "bin/hidn.exe"]
+}

@@ -1,12 +1,17 @@
-# Hidn
+<p align="center">
+  <img src="docs/assets/hidn-cat.svg" width="344" alt="The black Hidn cat peeking over a terminal" />
+</p>
 
-**Stay signed in. Stay private.**
+<h1 align="center">Hidn</h1>
+
+<p align="center">
+  <strong>Stay signed in. Stay private.</strong><br />
+  <a href="https://hidn.run">hidn.run</a> · <a href="#run-with-npm">npm and npx</a> · <a href="#commands">Commands</a> · <a href="LICENSE">MIT license</a>
+</p>
 
 Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected hostnames when you lend someone your computer. It can also make **one pass** over ordinary Chrome and Edge windows to close tabs whose hosts it can verify. The command then exits.
 
-[hidn.run](https://hidn.run) · [MIT license](LICENSE) · Krystian Welcel (hsr88)
-
-**Release status** · 0.1.0 is a Windows x64 release candidate. Build from source using the instructions below. Tab closing is experimental.
+**Release status** · Windows x64 release candidate by Krystian Welcel (hsr88). The npm package is still local. [Build from source](#build-from-source) to try it today. Tab closing is experimental.
 
 ## Before you start
 
@@ -14,6 +19,31 @@ Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected host
 - Existing connections, cached pages, alternative resolvers, proxies, app notifications, other browsers and PWAs may still expose content. File verification does not test connectivity.
 - Closing tabs can discard drafts. The optional scan covers open profiles on the current interactive desktop. A matching tab can remain visible. Review all windows before handing over the computer.
 - Ctrl+Shift+T or session restore can reopen a closed tab. Hidn leaves history, cookies and sign-in data alone. It never reopens tabs on unlock. For stronger protection, use a separate Windows account.
+
+## Run with npm
+
+Hidn ships the same native Windows executable in the npm archive and the standalone ZIP. The npm launcher requires x64 Node.js. It passes commands to the bundled executable and preserves the interactive console and exit codes. There are no package dependencies or installation scripts.
+
+**Before publication**, build the CLI as described below, then package and test it from the workspace root with PowerShell 7, Node.js and npm.
+
+```powershell
+pwsh -File ./npm/pack.ps1
+npx --offline --yes ./target/npm/hidn-0.1.0.tgz --help
+```
+
+**After the official npm release**, run a command without a global install or install the CLI for repeated use. Check the package name and publisher before approving a download.
+
+```powershell
+npx hidn --help
+npx hidn presets
+```
+
+```powershell
+npm install --global hidn
+hidn --version
+```
+
+npm may contact the registry to download or resolve a package. Keep a verified copy of the executable or install it before locking if you need to unlock offline. The standalone ZIP works without Node.js.
 
 ## Build from source
 
@@ -25,11 +55,11 @@ cargo build --locked --release
 .\target\release\hidn.exe --help
 ```
 
-The output is `target\release\hidn.exe`. No installer or PATH change is needed. The executable runs locally without a service, extension or outbound network client. Only the opt-in browser **tests** use loopback fixtures. See [testing](docs/testing.md) for all checks.
+The output is `target\release\hidn.exe`. No installer or PATH change is needed. The executable runs locally without a service, extension or outbound network client. Only the opt-in browser **tests** use loopback fixtures. See [testing](docs/testing.md) for all checks, including [offline npm packaging](docs/testing.md#offline-npm-packaging).
 
 ## Quick start
 
-Open a normal PowerShell window. Use a disposable machine or VM for the first write test. The first three commands after setup below leave the system file untouched.
+Open a normal PowerShell window. Use a disposable machine or VM for the first write test. If you installed Hidn globally, set `$hidn = "hidn"` instead of the local path. The first three commands after setup below leave the system file untouched.
 
 ```powershell
 $hidn = ".\target\release\hidn.exe"
@@ -120,6 +150,6 @@ Check them before sharing your computer.
 
 Run `hidn doctor` first. A successful COM check alone cannot establish browser compatibility. If UAC was denied, retry as the original user. If a write was interrupted, the next modifying command compares the managed block with both journal states. Stop on conflicts. The [recovery guide](docs/security.md#recovery) covers damaged markers, lost passwords, private ACLs and backup review.
 
-To uninstall, run `hidn reset`, verify the managed block is gone, then remove the executable. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
+To uninstall, run `hidn reset`, verify the managed block is gone, then remove the executable or run `npm uninstall --global hidn`. Removing the package alone leaves HOSTS rules and saved settings in place. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
 
 [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)

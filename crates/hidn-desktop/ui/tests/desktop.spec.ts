@@ -1,12 +1,17 @@
 import { test, expect, type Page } from '@playwright/test'
 
-async function open(page: Page, ready = true, partial = false) {
+async function open(
+  page: Page,
+  ready = true,
+  partial = false,
+  initial = ['example.com', 'www.example.com', 'sample.test'],
+) {
   // A test-only Tauri transport. It never writes a file or starts a native scan.
   await page.addInitScript(
-    ({ ready, partial }) => {
+    ({ ready, partial, initial }) => {
       const callbacks: ((event: unknown) => void)[] = []
       const listeners: Record<string, number> = {}
-      let names = ['example.com', 'www.example.com', 'sample.test']
+      let names = initial
       let startup = false
       const state = {
         ready,
@@ -66,8 +71,11 @@ async function open(page: Page, ready = true, partial = false) {
               case 'replace':
               case 'preferences':
                 if (a.ticket !== 'temporary') throw Error()
-                if (a.sites) names = a.sites
-                else {
+                if (a.type === 'replace') {
+                  if (state.locked) window.dispatchEvent(new Event('blur'))
+                  names = a.sites
+                  if (!names.length) state.locked = false
+                } else {
                   state.close = a.close
                   startup = a.startup ?? startup
                 }
@@ -83,7 +91,7 @@ async function open(page: Page, ready = true, partial = false) {
         },
       })
     },
-    { ready, partial },
+    { ready, partial, initial },
   )
   await page.goto('/')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -119,6 +127,7 @@ test('first launch, exact website selection and optional startup', async ({ page
     }
   })
   await click(page, 'Continue')
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
   await click(page, 'Messaging')
   await click(page, 'Social')
   await expect(page.getByText('3 addresses')).toBeVisible()
@@ -195,4 +204,37 @@ test('tray routes request authentication and private fields disappear on blur', 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect(page.getByText('sample.test')).toHaveCount(0)
   await expect(page.getByText('Sites are open')).toBeVisible()
+})
+
+test('removing the last locked website saves an empty list after Windows approval', async ({ page }) => {
+  await open(page, true, false, ['www.facebook.com'])
+  await click(page, 'Lock websites')
+  await expect(page.getByText('1 website blocked on this PC')).toBeVisible()
+  const edit = async () => {
+    await click(page, 'Manage websites')
+    await enter(page)
+    await click(page, 'Continue')
+  }
+  await edit()
+  await click(page, 'Remove www.facebook.com')
+  const save = page.getByRole('button', { name: 'Save websites' })
+  await expect(save).toBeEnabled()
+  await expect(page.getByRole('status')).toContainText('lift the block')
+  await check(page, 'empty-locked')
+  await click(page, 'Back')
+  await expect(page.getByText('1 website blocked on this PC')).toBeVisible()
+  await edit()
+  await click(page, 'Remove www.facebook.com')
+  await save.click()
+  await expect(page.getByText('Sites are open')).toBeVisible()
+  await expect(page.getByText('0 websites on your list')).toBeVisible()
+  await click(page, 'Add websites')
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByText('0 addresses')).toBeVisible()
+  await expect(page.getByText('www.facebook.com')).toHaveCount(0)
+  await page.getByLabel('Website address').fill('other.test')
+  await click(page, 'Add website')
+  await save.click()
+  await expect(page.getByText('1 website on your list')).toBeVisible()
 })

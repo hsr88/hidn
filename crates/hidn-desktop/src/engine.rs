@@ -362,12 +362,7 @@ impl<S: Startup> Editor<'_, S> {
                     view.locked,
                     epoch,
                 )?;
-                let sites = names(sites)?;
-                ensure!(
-                    !sites.is_empty() || !view.locked,
-                    "Unlock first to remove every website."
-                );
-                Command::Replace(sites)
+                Command::Replace(names(sites)?)
             }
             Action::Lock => {
                 ensure!(!cfg.sites.is_empty(), "Add a website before locking.");

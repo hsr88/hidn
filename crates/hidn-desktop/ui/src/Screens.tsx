@@ -215,7 +215,15 @@ export function Websites({
         {sites.length} {sites.length === 1 ? 'address' : 'addresses'}
       </div>
       <ul className="addresses" aria-label="Selected websites">
-        {sites.length === 0 && <li className="empty">Pick a group above or add your own.</li>}
+        {sites.length === 0 && (
+          <li className="empty">
+            <span role="status">
+              {locked
+                ? 'Save to remove all websites and lift the block.'
+                : 'Pick a group above or add your own.'}
+            </span>
+          </li>
+        )}
         {sites.map((host) => (
           <li key={host}>
             <span>{host}</span>
@@ -235,7 +243,7 @@ export function Websites({
       </ul>
       <button
         className="primary"
-        disabled={adding || (!sites.length && (locked || setup))}
+        disabled={adding || (setup && sites.length === 0)}
         onClick={() =>
           text.trim() ? setError('Press + to add the address or clear the field.') : onSave(sites)
         }

@@ -1,6 +1,6 @@
 # Hidn architecture
 
-Hidn 0.2.0 builds two Windows executables. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
+Hidn 0.2.1 builds two Windows executables. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
 
 ## Dependencies and boundaries
 

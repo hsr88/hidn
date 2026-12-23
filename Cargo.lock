@@ -1655,7 +1655,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hidn-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anstream",
  "anyhow",
@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "hidn-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1681,7 +1681,7 @@ dependencies = [
 
 [[package]]
 name = "hidn-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "hidn-core",
@@ -1695,7 +1695,7 @@ dependencies = [
 
 [[package]]
 name = "hidn-windows"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "hidn-core",

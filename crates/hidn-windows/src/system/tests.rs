@@ -99,6 +99,18 @@ fn roundtrip_and_unlock_keep_external_changes() -> Result<()> {
     assert_eq!(fs::read(backup_path(&path, &USER.id)?)?, original);
     assert!(Session::at(path.clone(), &USER.id, None)?.backup_valid()?);
     run(Command::Lock(None), false)?;
+    // Saving an empty Desktop list removes the last active rule, even after reopening.
+    assert_eq!(
+        run(Command::Replace(sites("last.test")), false)?,
+        sites("last.test")
+    );
+    assert!(run(Command::Replace(Sites::new()), false)?.is_empty());
+    assert_eq!(fs::read(&path)?, combined);
+    let reopened = store().load()?.unwrap();
+    assert!(reopened.sites.is_empty() && reopened.pending.is_none());
+    assert_eq!(reopened.id, USER.id);
+    assert_eq!(run(Command::Add(USER.sites.clone()), false)?, Sites::new());
+    run(Command::Lock(None), false)?;
     assert!(run(Command::Reset, false)?.is_empty());
     assert_eq!(fs::read(&path)?, combined);
     assert!(store().load()?.is_none());

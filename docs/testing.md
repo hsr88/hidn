@@ -56,7 +56,7 @@ Use PowerShell 7 on Windows x64 with x64 Node.js and npm. The Windows workflow u
 ```powershell
 cargo build --workspace --locked --release
 pwsh -File ./npm/pack.ps1
-npx --offline --yes ./target/npm/hidnrun-0.2.0.tgz --help
+npx --offline --yes ./target/npm/hidnrun-0.2.1.tgz --help
 ```
 
 The source manifest is private to prevent accidental publication of a directory without the executable. The script checks the CLI version, stages the launcher with a specific executable and the MIT license, and builds a standalone archive. It checks the archive file list, launches the tarball with npx, tests a local install and an isolated global prefix, and compares both installed executables with the input by SHA-256. These checks use a temporary npm cache and no registry access. They never run setup or change system rules.

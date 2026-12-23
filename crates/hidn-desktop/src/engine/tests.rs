@@ -200,3 +200,48 @@ fn settings_share_new_password_and_partial_scan_does_not_remove_block() -> Resul
     assert!(!f.state.rules.is_empty() && f.state.saved.pending.is_none());
     Ok(())
 }
+
+#[test]
+fn clearing_the_last_site_saves_an_empty_list_and_lifts_the_block() -> Result<()> {
+    for locked in [false, true] {
+        let mut f = Fixture::new()?;
+        if locked {
+            f.run(Action::Lock)?;
+        }
+        let ticket = f.open(Scope::Websites)?.ticket.unwrap();
+        let cleared = f.run(Action::Replace {
+            ticket,
+            sites: vec![],
+        })?;
+        assert!(cleared.ready && !cleared.locked && cleared.count == 0);
+        assert!(f.state.saved.pending.is_none() && f.state.rules.is_empty());
+        f.engine = Engine::default();
+        let reopened = f.open(Scope::Websites)?;
+        assert_eq!(reopened.sites, Some(Sites::new()));
+        assert!(f.run(Action::Lock).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn clearing_locked_sites_requires_a_valid_grant_and_windows_approval() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.run(Action::Lock)?;
+    let original = f.state.saved.clone();
+    let clear = |ticket| Action::Replace {
+        ticket,
+        sites: vec![],
+    };
+    assert!(f.run(clear(random_id())).is_err());
+    let wrong = f.open(Scope::Settings)?.ticket.unwrap();
+    assert!(f.run(clear(wrong)).is_err());
+    let ticket = f.open(Scope::Websites)?.ticket.unwrap();
+    f.state.refuse = true;
+    assert!(f.run(clear(ticket.clone())).is_err());
+    assert!(f.state.saved == original && f.state.rules == original.sites);
+    f.state.refuse = false;
+    assert!(f.run(clear(ticket)).is_err());
+    let fresh = f.open(Scope::Websites)?.ticket.unwrap();
+    assert!(!f.run(clear(fresh))?.locked);
+    Ok(())
+}

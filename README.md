@@ -6,8 +6,8 @@
 
 <p align="center">
   A free website blocker for Windows 10 and 11 (x64)<br /><br />
-  <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-desktop.exe">Download Hidn Desktop v0.2.0</a></strong><br />
-  <a href="https://github.com/hsr88/hidn/releases/download/v0.2.0/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
+  <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-desktop.exe">Download Hidn Desktop v0.2.1</a></strong><br />
+  <a href="https://github.com/hsr88/hidn/releases/download/v0.2.1/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
 </p>
 
 A friend needs your laptop to print a ticket. You close WhatsApp Web, but a click on your bookmark could bring the whole conversation back. With [Hidn](https://hidn.run/) you can block new visits to the sites you choose while staying signed in.
@@ -20,7 +20,7 @@ A friend needs your laptop to print a ticket. You close WhatsApp Web, but a clic
 
 ## Get started
 
-Save [hidn-desktop.exe](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-desktop.exe) somewhere you'll keep it. Double-click the file to open the app normally. You don't need an installer, a browser extension or a terminal. Desktop uses Microsoft Edge WebView2 Runtime.
+Save [hidn-desktop.exe](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-desktop.exe) somewhere you'll keep it. Double-click the file to open the app normally. You don't need an installer, a browser extension or a terminal. Desktop uses Microsoft Edge WebView2 Runtime.
 
 1. Choose a Hidn password of at least 10 characters. Keep it somewhere safe. You'll need it to unlock sites or edit your settings.
 2. On **Choose websites**, type an address such as `web.whatsapp.com` and click **+**. You can also pick a group like Messaging and remove the sites you don't need. Check the list before you continue.
@@ -40,7 +40,7 @@ The block survives **Exit Hidn**, a restart and a full shutdown. Windows keeps t
 
 ### How do I change the list?
 
-Click **Manage websites**, enter your password and edit the addresses. Click **Save websites**. If the block is on, the changes take effect right away. Removing the last address lifts the block.
+Click **Manage websites**, enter your password and edit the addresses. Click **Save websites**. If the block is on, the changes take effect right away. To clear the list, remove the last address, click **Save websites** and approve the Windows prompt if the block is on. Hidn lifts the block and keeps your password and settings. The back arrow discards unsaved edits.
 
 Enter `facebook.com` and `www.facebook.com` separately. Blocking a page like `www.facebook.com/messages/` affects all of `www.facebook.com`, including the feed. See the [Facebook guide](https://hidn.run/guides/block-facebook-on-windows) for an example.
 
@@ -56,7 +56,7 @@ The rules affect everyone on this PC. Other users can see blocked addresses in H
 
 ## Run the Windows download
 
-The executables are unsigned. Windows may show an unknown publisher. Only approve a change you started. To check a download, get [SHA256SUMS.txt](https://github.com/hsr88/hidn/releases/download/v0.2.0/SHA256SUMS.txt) and compare the line for your file with its SHA-256 hash. You can do that in PowerShell in your download folder.
+The executables are unsigned. Windows may show an unknown publisher. Only approve a change you started. To check a download, get [SHA256SUMS.txt](https://github.com/hsr88/hidn/releases/download/v0.2.1/SHA256SUMS.txt) and compare the line for your file with its SHA-256 hash. You can do that in PowerShell in your download folder.
 
 ```powershell
 Get-FileHash .\hidn-desktop.exe -Algorithm SHA256
@@ -66,7 +66,7 @@ If the values differ, don't run the file.
 
 ## Command line version
 
-The [CLI download](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn.exe) and [CLI ZIP](https://github.com/hsr88/hidn/releases/download/v0.2.0/hidn-v0.2.0-windows-x86_64.zip) are optional. If you use the ZIP, extract it first. Open PowerShell in the folder with `hidn.exe` and run `.\hidn.exe --help`.
+The [CLI download](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn.exe) and [CLI ZIP](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-v0.2.1-windows-x86_64.zip) are optional. If you use the ZIP, extract it first. Open PowerShell in the folder with `hidn.exe` and run `.\hidn.exe --help`.
 
 Desktop and the CLI share the same password, list, tab preference and rules on your Windows account. You can lock with one and unlock with the other. If you've already set up Desktop, skip `hidn init`.
 
@@ -166,7 +166,7 @@ Neither tested browser supplied a reliable background URL on its native tabs. If
 Here is an example of a partial result with one browser open.
 
 ```text
-hidn 0.2.0
+hidn 0.2.1
 
 HOSTS rules active for 2 hostnames.
 Chrome   2 matching tab(s) closed, 1 tab(s) skipped, host unavailable

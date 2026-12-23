@@ -8,12 +8,6 @@
 - Open hidn.run and Ko-fi from the home screen.
 - Upgrade the CLI before saving non-default settings. Version 0.3.0 reads earlier configurations and preserves active rules.
 
-## [0.2.1](https://github.com/hsr88/hidn/releases/tag/v0.2.1) (2026-12-23)
-
-### Fixed
-
-- Desktop now lets you save an empty list in **Manage websites** while sites are locked. Approving the Windows prompt lifts the block and keeps your password and settings. If you decline, the previous list and rules stay in place.
-
 ## [0.2.0](https://github.com/hsr88/hidn/releases/tag/v0.2.0) (2026-12-23)
 
 - Added a portable Windows Desktop app built with Tauri 2, React and TypeScript. It uses the same Rust engine, version 1 configuration, password and rules as the CLI.

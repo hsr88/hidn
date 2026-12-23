@@ -30,13 +30,11 @@ Run [hidn-setup.exe](https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn
 
 <img align="right" src="docs/assets/desktop-settings.png" width="230" alt="Settings with automatic checks enabled and Check now" />
 
-**Already using v0.2.1?** This first switch is manual. If you use **Start with Windows**, turn it off and save before moving to Setup. Right-click the cat by the clock, choose **Exit Hidn**, then run the new installer. Open Hidn and turn startup back on if you want it. Your list, password and active block stay in place.
-
 **Installed Desktop** checks GitHub Releases at most once a day while running. Click **Update now** to download, verify and install a newer version, or **Later** to keep working. Hidn restarts after installation. To turn checks off, open **Settings**, switch off **Check for updates automatically** and save. Use **Check now** whenever you like.
 
 **Portable** never checks in the background. Open **Settings → Latest release**, download the portable file, exit Hidn and replace your old copy. The CLI and npm package update separately.
 
-**To use a shorter password**, open **Settings → Change password**, select a minimum, enter your new password twice and save. Changing just the minimum leaves your password alone. If you also use the CLI, update it to v0.3.0 before saving new preferences. Older builds can’t read the extra settings.
+**To use a shorter password**, open **Settings → Change password**, select a minimum, enter your new password twice and save. Changing just the minimum leaves your password alone.
 
 <br clear="right" />
 

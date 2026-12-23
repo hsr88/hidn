@@ -183,7 +183,8 @@ mod tests {
         let mut context = mock_context(noop_assets());
         let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))?;
         context.config_mut().plugins = serde_json::from_value(config["plugins"].clone())?;
-        context.package_info_mut().version = "0.2.1".parse()?;
+        const TEST_CLIENT: &str = "0.0.2";
+        context.package_info_mut().version = TEST_CLIENT.parse()?;
         let app = mock_builder()
             .plugin(tauri_plugin_updater::Builder::new().build())
             .build(context)?;
@@ -226,7 +227,7 @@ mod tests {
         bytes[0] ^= 1;
         assert!(update.verify(&bytes).is_err());
         let mut old = metadata;
-        for version in ["0.2.1", "0.1.0"] {
+        for version in [TEST_CLIENT, "0.0.1"] {
             old["version"] = version.into();
             assert!(updater.restore_update(old.clone())?.is_none());
         }

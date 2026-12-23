@@ -73,14 +73,14 @@ use windows::{
     Win32::{
         Foundation::{GENERIC_READ, GENERIC_WRITE, WIN32_ERROR},
         Security::Authorization::{
-            ConvertSecurityDescriptorToStringSecurityDescriptorW,
-            ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW,
-            SDDL_REVISION_1, SE_FILE_OBJECT,
+            ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW,
+            GetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT,
         },
         Storage::FileSystem::{
-            CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_ATTRIBUTE_TEMPORARY, FILE_SHARE_DELETE,
-            FILE_SHARE_READ, FILE_SHARE_WRITE,
+            CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_ALL_ACCESS, FILE_ATTRIBUTE_TEMPORARY,
+            FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
         },
+        System::SystemServices::ACCESS_ALLOWED_ACE_TYPE,
     },
     core::HSTRING,
 };
@@ -151,8 +151,8 @@ pub fn private_config_temp(dir: &Path) -> Result<NamedTempFile> {
 
 pub fn check_private(path: &Path, dir: bool) -> Result<()> {
     let sid = current()?.0;
-    // Both output strings are allocated by the security APIs and freed locally.
-    let acl = unsafe {
+    // The returned descriptor owns the owner SID and ACL until LocalFree.
+    unsafe {
         let mut sd = PSECURITY_DESCRIPTOR::default();
         GetNamedSecurityInfoW(
             &HSTRING::from(path.as_os_str()),
@@ -166,43 +166,103 @@ pub fn check_private(path: &Path, dir: bool) -> Result<()> {
         )
         .ok()?;
         let _descriptor = Local(HLOCAL(sd.0));
-        let mut result = PWSTR::null();
-        ConvertSecurityDescriptorToStringSecurityDescriptorW(
-            sd,
-            SDDL_REVISION_1,
-            DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION,
-            &mut result,
-            None,
-        )?;
-        let _string = Local(HLOCAL(result.0.cast()));
-        result.to_string()?
-    };
-    let (owner, access) = acl
-        .split_once("D:")
-        .ok_or_else(|| anyhow::anyhow!("Missing configuration ACL"))?;
-    ensure!(
-        owner.strip_prefix("O:") == Some(&sid),
-        "Unexpected configuration owner"
-    );
-    let mut entries = access.split('(');
-    let flags = entries.next().unwrap_or_default();
-    ensure!(
-        !dir || flags.contains('P'),
-        "Unprotected configuration directory"
-    );
-    let mut user = false;
-    for ace in entries {
-        let fields: Vec<_> = ace.trim_end_matches(')').split(';').collect();
-        ensure!(
-            fields.len() == 6
-                && fields[0] == "A"
-                && fields[2] == "FA"
-                && (fields[5] == "SY" || fields[5] == sid),
-            "Unexpected access to the configuration"
-        );
-        user |= fields[5] == sid;
+        validate_private(sd, &sid, dir)
     }
-    ensure!(user, "Missing private access to the configuration");
+}
+
+// SAFETY: sd must be a live Windows security descriptor throughout the call.
+unsafe fn validate_private(sd: PSECURITY_DESCRIPTOR, sid: &str, dir: bool) -> Result<()> {
+    // SDDL can abbreviate a SID in both the owner and ACE fields. Compare the
+    // underlying SIDs so aliases cannot change the result of an identity check.
+    unsafe {
+        let mut expected = PSID::default();
+        ConvertStringSidToSidW(&HSTRING::from(sid), &mut expected)?;
+        let _expected = Local(HLOCAL(expected.0));
+        let mut owner = PSID::default();
+        let mut defaulted = Default::default();
+        GetSecurityDescriptorOwner(sd, &mut owner, &mut defaulted)?;
+        ensure!(
+            !owner.is_invalid() && IsValidSid(owner).as_bool() && EqualSid(owner, expected).is_ok(),
+            "Unexpected configuration owner"
+        );
+        if dir {
+            let (mut control, mut revision) = (0, 0);
+            GetSecurityDescriptorControl(sd, &mut control, &mut revision)?;
+            ensure!(
+                control & SE_DACL_PROTECTED.0 != 0,
+                "Unprotected configuration directory"
+            );
+        }
+
+        let mut present = Default::default();
+        let mut acl = std::ptr::null_mut();
+        GetSecurityDescriptorDacl(sd, &mut present, &mut acl, &mut defaulted)?;
+        ensure!(
+            present.as_bool() && !acl.is_null() && IsValidAcl(acl).as_bool(),
+            "Missing or invalid configuration ACL"
+        );
+        let mut user = false;
+        for index in 0..u32::from((*acl).AceCount) {
+            let mut raw = std::ptr::null_mut();
+            GetAce(acl, index, &mut raw)?;
+            let header = *raw.cast::<ACE_HEADER>();
+            let size = usize::from(header.AceSize);
+            let offset = std::mem::offset_of!(ACCESS_ALLOWED_ACE, SidStart);
+            // Only a plain allow ACE has this layout. Check the SID header
+            // and its variable-length tail before comparing the trustee.
+            ensure!(
+                u32::from(header.AceType) == ACCESS_ALLOWED_ACE_TYPE
+                    && u32::from(header.AceFlags) & INHERIT_ONLY_ACE.0 == 0
+                    && size >= offset + std::mem::offset_of!(SID, SubAuthority)
+                    && (*raw.cast::<ACCESS_ALLOWED_ACE>()).Mask == FILE_ALL_ACCESS.0,
+                "Unexpected configuration permissions"
+            );
+            let trustee = PSID(raw.byte_add(offset));
+            ensure!(
+                IsValidSid(trustee).as_bool() && GetLengthSid(trustee) as usize == size - offset,
+                "Invalid configuration trustee"
+            );
+            let is_user = EqualSid(trustee, expected).is_ok();
+            ensure!(
+                is_user || IsWellKnownSid(trustee, WinLocalSystemSid).as_bool(),
+                "Unexpected access to the configuration"
+            );
+            user |= is_user;
+        }
+        ensure!(user, "Missing private access to the configuration");
+        Ok(())
+    }
+}
+
+#[test]
+fn sid_aliases_require_the_same_owner_and_only_private_access() -> Result<()> {
+    // Local Service has the SDDL alias LS. These descriptors exist only in memory.
+    let check = |sddl: &str| -> Result<()> {
+        unsafe {
+            let mut sd = PSECURITY_DESCRIPTOR::default();
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                &HSTRING::from(sddl),
+                SDDL_REVISION_1,
+                &mut sd,
+                None,
+            )
+            .expect("valid in-memory security descriptor fixture");
+            let _descriptor = Local(HLOCAL(sd.0));
+            validate_private(sd, "S-1-5-19", true)
+        }
+    };
+    check("O:LSD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;LS)")?;
+    for invalid in [
+        "O:BAD:P(A;;FA;;;LS)",
+        "O:LSD:P(A;;FA;;;LS)(A;;FA;;;BA)",
+        "O:LSD:P(A;;FA;;;SY)",
+        "O:LSD:P(A;;FR;;;LS)",
+        "O:LSD:P(D;;FA;;;LS)",
+        "O:LSD:P(A;OICIIO;FA;;;LS)",
+        "O:LSD:(A;;FA;;;LS)",
+    ] {
+        assert!(check(invalid).is_err());
+    }
     Ok(())
 }
 

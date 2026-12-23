@@ -11,7 +11,7 @@
 
 Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected hostnames when you lend someone your computer. It can also make **one pass** over ordinary Chrome and Edge windows to close tabs whose hosts it can verify. The command then exits.
 
-**Release status** · Windows x64 release candidate by Krystian Welcel (hsr88). The npm package is still local. [Build from source](#build-from-source) to try it today. Tab closing is experimental.
+The Windows x64 package by Krystian Welcel (hsr88) is named [`hidnrun` on npm](https://www.npmjs.com/package/hidnrun). You can also [build it from source](#build-from-source). Tab closing is experimental.
 
 ## Before you start
 
@@ -22,28 +22,21 @@ Hidn 0.1.0 is a Windows command-line tool for temporarily blocking selected host
 
 ## Run with npm
 
-Hidn ships the same native Windows executable in the npm archive and the standalone ZIP. The npm launcher requires x64 Node.js. It passes commands to the bundled executable and preserves the interactive console and exit codes. There are no package dependencies or installation scripts.
-
-**Before publication**, build the CLI as described below, then package and test it from the workspace root with PowerShell 7, Node.js and npm.
+With x64 Node.js and npm on Windows, open a normal PowerShell window. Run these commands to see the help and built-in presets without changing your settings.
 
 ```powershell
-pwsh -File ./npm/pack.ps1
-npx --offline --yes ./target/npm/hidn-0.1.0.tgz --help
+npx hidnrun --help
+npx hidnrun presets
 ```
 
-**After the official npm release**, run a command without a global install or install the CLI for repeated use. Check the package name and publisher before approving a download.
+For everyday use, install the `hidnrun` package once. It adds the shorter `hidn` command to your terminal.
 
 ```powershell
-npx hidn --help
-npx hidn presets
-```
-
-```powershell
-npm install --global hidn
+npm install --global hidnrun
 hidn --version
 ```
 
-npm may contact the registry to download or resolve a package. Keep a verified copy of the executable or install it before locking if you need to unlock offline. The standalone ZIP works without Node.js.
+The [npm package](https://www.npmjs.com/package/hidnrun) by `hsr88` includes the native Windows executable. The launcher passes commands to it and preserves the interactive console and exit codes. There are no package dependencies or installation scripts. If you need to unlock offline, install it before locking or keep a verified copy of `hidn.exe`. The standalone executable works without Node.js.
 
 ## Build from source
 
@@ -150,6 +143,6 @@ Check them before sharing your computer.
 
 Run `hidn doctor` first. A successful COM check alone cannot establish browser compatibility. If UAC was denied, retry as the original user. If a write was interrupted, the next modifying command compares the managed block with both journal states. Stop on conflicts. The [recovery guide](docs/security.md#recovery) covers damaged markers, lost passwords, private ACLs and backup review.
 
-To uninstall, run `hidn reset`, verify the managed block is gone, then remove the executable or run `npm uninstall --global hidn`. Removing the package alone leaves HOSTS rules and saved settings in place. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
+To uninstall, run `hidn reset`, verify the managed block is gone, then remove the executable or run `npm uninstall --global hidnrun`. Removing the package alone leaves HOSTS rules and saved settings in place. The owner can remove the remaining `%LOCALAPPDATA%\Hidn` directory and reviewed `hosts.hidn-*.bak` files after checking ownership and recovery needs. Never restore an old HOSTS file wholesale.
 
 [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)

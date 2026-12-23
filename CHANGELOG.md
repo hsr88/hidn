@@ -8,7 +8,7 @@
 - Exact IDNA-normalized host rules, paired IPv4/IPv6 entries, scoped UAC, recovery journal, backup, read-only plans and diagnostics.
 - Experimental Chrome and Edge UIA adapters with per-window revalidation and partial exit status when any tab cannot be verified.
 - Temporary-file and simulated browser tests, opt-in Windows browser fixtures and Windows build workflows.
-- Windows x64 npm package with a bundled CLI, npx support and offline installation checks.
+- Windows x64 npm package [`hidnrun`](https://www.npmjs.com/package/hidnrun) with a bundled CLI, npx support and offline installation checks.
 
 ### Known limitations
 

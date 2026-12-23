@@ -8,7 +8,7 @@ jobs:
   package:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
@@ -46,7 +46,7 @@ jobs:
           Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/hidn.exe -Destination artifacts/
           Set-Location artifacts
           $zip = "hidn-$env:GITHUB_REF_NAME-windows-x86_64.zip"
-          $npm = "hidn-$($env:GITHUB_REF_NAME.Substring(1)).tgz"
+          $npm = "hidnrun-$($env:GITHUB_REF_NAME.Substring(1)).tgz"
           Copy-Item -LiteralPath "../target/npm/$npm" -Destination .
           Compress-Archive -LiteralPath hidn.exe -DestinationPath $zip -CompressionLevel Optimal
           $expected = "hidn " + $env:GITHUB_REF_NAME.Substring(1)
@@ -57,7 +57,7 @@ jobs:
             $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $_"
           } | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: hidn-${{ github.ref_name }}-windows-x86_64
           path: artifacts/*

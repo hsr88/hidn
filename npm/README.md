@@ -7,13 +7,13 @@ The package includes the native Rust executable and a small Node.js launcher. It
 ## Run from PowerShell
 
 ```powershell
-npx hidn --help
+npx hidnrun --help
 ```
 
-For regular use, install the CLI once and run it from a normal terminal.
+For regular use, install the `hidnrun` package once. It adds the `hidn` command to your terminal.
 
 ```powershell
-npm install --global hidn
+npm install --global hidnrun
 hidn init
 hidn add messenger.com
 hidn lock --dry-run
@@ -25,6 +25,6 @@ HOSTS affects all accounts. Existing connections may still work. Save drafts bef
 
 ## Remove
 
-Run `hidn unlock` before uninstalling. To also remove saved settings, run `hidn reset` and confirm the prompt. Then run `npm uninstall --global hidn`. Removing the package alone leaves existing rules and settings in place.
+Run `hidn unlock` before uninstalling. To also remove saved settings, run `hidn reset` and confirm the prompt. Then run `npm uninstall --global hidnrun`. Removing the package alone leaves existing rules and settings in place.
 
 [Full guide](https://github.com/hsr88/hidn#readme) · [Recovery](https://github.com/hsr88/hidn/blob/main/docs/security.md) · [Website](https://hidn.run/)

@@ -28,7 +28,7 @@ try {
     Copy-Item -LiteralPath $exe -Destination stage/bin/hidn.exe
 
     $packed = npm.cmd pack ./stage --json @offline | ConvertFrom-Json
-    if ($LASTEXITCODE -ne 0 -or $packed.filename -cne "hidn-$($manifest.version).tgz") {
+    if ($LASTEXITCODE -ne 0 -or $packed.filename -cne "hidnrun-$($manifest.version).tgz") {
         throw 'Unexpected npm archive.'
     }
     $files = @('LICENSE', 'README.md', 'package.json', 'bin/hidn.cjs', 'bin/hidn.exe')
@@ -45,9 +45,9 @@ try {
     if ($LASTEXITCODE -ne 0 -or $version -cne $expected) { throw 'npx tarball check failed.' }
     npm.cmd install @offline @install $archive
     if ($LASTEXITCODE -ne 0) { throw 'Local install failed.' }
-    $help = npx.cmd @offline hidn --help
-    if ($LASTEXITCODE -ne 0 -or -not ($help -match 'Usage: hidn')) { throw 'npx hidn --help failed.' }
-    $null = npx.cmd @offline hidn --invalid-option 2>&1
+    $help = npx.cmd @offline hidnrun --help
+    if ($LASTEXITCODE -ne 0 -or -not ($help -match 'Usage: hidn')) { throw 'npx hidnrun --help failed.' }
+    $null = npx.cmd @offline hidnrun --invalid-option 2>&1
     if ($LASTEXITCODE -ne 1) { throw 'npx lost the CLI error code.' }
 
     # No changes to the user's global prefix or PATH.
@@ -56,7 +56,7 @@ try {
     $version = & "$work/global/hidn.cmd" --version
     if ($LASTEXITCODE -ne 0 -or $version -cne $expected) { throw 'Global shim check failed.' }
     foreach ($dir in 'sample', 'global') {
-        $installed = "$work/$dir/node_modules/hidn/bin/hidn.exe"
+        $installed = "$work/$dir/node_modules/hidnrun/bin/hidn.exe"
         if ((Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $hash) {
             throw 'The packaged binary differs from the Windows build.'
         }

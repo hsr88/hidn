@@ -17,6 +17,7 @@ You can run Hidn with [`hidnrun` on npm](https://www.npmjs.com/package/hidnrun),
 
 ## Before you start
 
+- **The block stays in place after a restart or shutdown.** `hidn lock` saves the rules in the Windows HOSTS file. You can close the terminal. Hidn doesn't need to run in the background. Use `hidn unlock` to remove the rules and keep your saved list.
 - HOSTS is machine-wide. Other Windows accounts are affected and can see the names. The password gates Hidn operations. It cannot stop an administrator or someone with access to your files.
 - Existing connections, cached pages, alternative resolvers, proxies, app notifications, other browsers and PWAs may still expose content. File verification does not test connectivity.
 - Closing tabs can discard drafts. The optional scan covers open profiles on the current interactive desktop. A matching tab can remain visible. Review all windows before handing over the computer.

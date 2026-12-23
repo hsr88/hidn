@@ -17,6 +17,7 @@ import {
 import { Cat, Logo } from './Cat'
 import { Start, Settings, Websites, PasswordField, Switch } from './Screens'
 import { perform, forget, type View } from './api'
+import { Footer, useUpdates } from './Extras'
 import './style.css'
 
 type Target = 'websites' | 'settings' | 'unlock' | 'toggle'
@@ -27,6 +28,8 @@ function App() {
   const [view, setView] = useState<View>()
   const [page, setPage] = useState<Page>('home')
   const [target, setTarget] = useState<Target>('unlock')
+  const [minimum, setMinimum] = useState(10)
+  const updates = useUpdates(!!view?.installed)
   const [step, setStep] = useState(1)
   const [password, setPassword] = useState(empty)
   const [sites, setSites] = useState<string[]>([])
@@ -92,6 +95,23 @@ function App() {
         inFlight.current = false
         setBusy('')
       }
+    }
+  }
+  async function install() {
+    if (!updates.available || inFlight.current) return
+    inFlight.current = true
+    setNotice('')
+    setProblem('')
+    setBusy('Downloading and verifying Hidn')
+    try {
+      await updates.install()
+    } catch (error) {
+      setProblem(
+        typeof error === 'string' ? error : 'Couldn’t install the update. Try again later.',
+      )
+    } finally {
+      inFlight.current = false
+      setBusy('')
     }
   }
   function gate(which: Target) {
@@ -321,6 +341,8 @@ function App() {
         {view && page === 'start' && (
           <Start
             key={step}
+            minimum={minimum}
+            setMinimum={setMinimum}
             step={step}
             password={password}
             setPassword={setPassword}
@@ -329,7 +351,7 @@ function App() {
             next={() => setStep(step + 1)}
             finish={(startup) =>
               void run('Saving your setup', () =>
-                perform({ type: 'initialize', password, sites, startup }),
+                perform({ type: 'initialize', minimum, password, sites, startup }),
               )
             }
           />
@@ -337,6 +359,15 @@ function App() {
         {view?.ready && page === 'home' && (
           <div className="screen home">
             <Cat sleep={locked} />
+            {updates.offer && (
+              <div className="update-banner">
+                <strong>Hidn {updates.offer} is available</strong>
+                <button onClick={install} disabled={updates.checking}>
+                  Update now
+                </button>
+                <button onClick={updates.later}>Later</button>
+              </div>
+            )}
             <h1>{locked ? 'Sites are locked' : 'Sites are open'}</h1>
             <p>
               {view.count} {view.count === 1 ? 'website' : 'websites'}{' '}
@@ -371,6 +402,7 @@ function App() {
                 onChange={() => gate('toggle')}
               />
             </div>
+            <Footer error={setProblem} />
           </div>
         )}
         {page === 'gate' && (
@@ -421,9 +453,19 @@ function App() {
         {view && page === 'settings' && (
           <Settings
             view={view}
-            save={(close, startup, password) =>
+            updates={updates}
+            install={install}
+            save={(close, startup, minimum, autoUpdates, password) =>
               void run('Saving settings', () =>
-                perform({ type: 'preferences', ticket: view.ticket!, close, startup, password }),
+                perform({
+                  type: 'preferences',
+                  ticket: view.ticket!,
+                  close,
+                  startup,
+                  minimum,
+                  autoUpdates,
+                  password,
+                }),
               )
             }
           />

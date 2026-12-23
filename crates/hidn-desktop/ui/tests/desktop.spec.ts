@@ -5,16 +5,21 @@ async function open(
   ready = true,
   partial = false,
   initial = ['example.com', 'www.example.com', 'sample.test'],
+  edition: 'portable' | 'installed' | 'newer' = 'installed',
 ) {
   // A test-only Tauri transport. It never writes a file or starts a native scan.
   await page.addInitScript(
-    ({ ready, partial, initial }) => {
+    ({ ready, partial, initial, edition }) => {
       const callbacks: ((event: unknown) => void)[] = []
       const listeners: Record<string, number> = {}
       let names = initial
       let startup = false
+      let minimum = 10
+      let autoUpdates = true
+      const calls: string[] = []
       const state = {
         ready,
+        installed: edition !== 'portable',
         close: false,
         locked: false,
         partial: false,
@@ -23,6 +28,7 @@ async function open(
       }
       const snapshot = () => ({ ...state, count: names.length })
       Object.assign(window, {
+        calls,
         tray: (name: string, value: unknown) => callbacks[listeners[name]]({ payload: value }),
         __TAURI_INTERNALS__: {
           transformCallback: (cb: (event: unknown) => void) => callbacks.push(cb) - 1,
@@ -33,6 +39,18 @@ async function open(
               return params.handler
             }
             if (cmd === 'forget') return
+            if (cmd === 'visit') {
+              calls.push(params.destination)
+              return
+            }
+            if (cmd === 'check_updates') {
+              calls.push(params.manual ? 'manual' : 'auto')
+              return edition === 'newer' ? '0.3.1' : null
+            }
+            if (cmd === 'install_update') {
+              calls.push('install ' + params.version)
+              throw 'Verification failed.'
+            }
             if (cmd === 'presets')
               return {
                 ai: ['ai.test'],
@@ -47,11 +65,12 @@ async function open(
             }
             if (cmd !== 'perform') throw Error('Unexpected command')
             const a = params.action
-            if (typeof a.password === 'string' && a.password.length < 10)
+            if (typeof a.password === 'string' && a.password.length < 6)
               throw 'Incorrect password. Try again.'
             switch (a.type) {
               case 'initialize':
                 state.ready = true
+                minimum = a.minimum
                 names = a.sites
                 startup = a.startup
                 break
@@ -66,7 +85,9 @@ async function open(
                 return {
                   ...snapshot(),
                   ticket: 'temporary',
-                  ...(a.scope === 'settings' ? { startup } : { sites: names }),
+                  ...(a.scope === 'settings'
+                    ? { startup, minimum, autoUpdates }
+                    : { sites: names }),
                 }
               case 'replace':
               case 'preferences':
@@ -77,6 +98,8 @@ async function open(
                   if (!names.length) state.locked = false
                 } else {
                   state.close = a.close
+                  minimum = a.minimum ?? minimum
+                  autoUpdates = a.autoUpdates ?? autoUpdates
                   startup = a.startup ?? startup
                 }
                 break
@@ -91,7 +114,7 @@ async function open(
         },
       })
     },
-    { ready, partial, initial },
+    { ready, partial, initial, edition },
   )
   await page.goto('/')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -206,7 +229,9 @@ test('tray routes request authentication and private fields disappear on blur', 
   await expect(page.getByText('Sites are open')).toBeVisible()
 })
 
-test('removing the last locked website saves an empty list after Windows approval', async ({ page }) => {
+test('removing the last locked website saves an empty list after Windows approval', async ({
+  page,
+}) => {
   await open(page, true, false, ['www.facebook.com'])
   await click(page, 'Lock websites')
   await expect(page.getByText('1 website blocked on this PC')).toBeVisible()
@@ -237,4 +262,132 @@ test('removing the last locked website saves an empty list after Windows approva
   await click(page, 'Add website')
   await save.click()
   await expect(page.getByText('1 website on your list')).toBeVisible()
+})
+
+test('footer destinations, manual portable updates and updated product screenshots', async ({
+  page,
+}) => {
+  await open(
+    page,
+    true,
+    false,
+    ['messenger.com', 'web.whatsapp.com', 'www.messenger.com'],
+    'portable',
+  )
+  await check(page, 'release-open')
+  await click(page, 'hidn.run')
+  await click(page, 'Support on Ko-fi')
+  await click(page, 'Manage websites')
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByText('messenger.com', { exact: true })).toBeVisible()
+  await check(page, 'release-manage')
+  await click(page, 'Back')
+  await click(page, 'Lock websites')
+  await expect(page.getByText('Sites are locked')).toBeVisible()
+  await check(page, 'release-locked')
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await expect(page.getByText('Check now')).toHaveCount(0)
+  await check(page, 'portable-settings')
+  await page.getByRole('button', { name: /^Latest release/ }).click()
+  expect(await page.evaluate(() => (window as any).calls)).toEqual([
+    'website',
+    'support',
+    'releases',
+  ])
+})
+
+test('setup and settings allow six characters and reject five', async ({ page }) => {
+  await open(page, false)
+  const length = page.getByLabel('Minimum length')
+  const fillPair = (n: number) =>
+    page.evaluate((n) => {
+      const value = crypto.randomUUID().slice(0, n)
+      for (const input of document.querySelectorAll('input')) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+          input,
+          value,
+        )
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+    }, n)
+  await expect(length).toHaveValue('10')
+  await length.selectOption('6')
+  await fillPair(5)
+  await click(page, 'Continue')
+  await expect(page.getByRole('alert')).toHaveText('Use at least 6 characters.')
+  await fillPair(6)
+  await click(page, 'Continue')
+  await click(page, 'Email')
+  await click(page, 'Continue')
+  await click(page, 'Finish setup')
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await click(page, 'Change password')
+  await expect(length).toHaveValue('6')
+  await check(page, 'password-six')
+  await length.selectOption('12')
+  await fillPair(6)
+  await click(page, 'Save settings')
+  await expect(page.getByRole('alert')).toHaveText('Use at least 12 characters.')
+  await length.selectOption('6')
+  await click(page, 'Save settings')
+  await expect(page.getByText('Sites are open')).toBeVisible()
+})
+
+test('automatic check, Later, manual update and failed verification preserve lock', async ({
+  page,
+}) => {
+  await open(page, true, false, ['example.test'], 'newer')
+  await expect(page.getByText('Hidn 0.3.1 is available')).toBeVisible()
+  await check(page, 'update-banner')
+  await click(page, 'Update now')
+  await expect(page.getByRole('alert')).toHaveText('Verification failed.')
+  await click(page, 'Dismiss')
+  await click(page, 'Later')
+  await click(page, 'Lock websites')
+  await expect(page.getByText('Sites are locked')).toBeVisible()
+  await expect(page.getByText('Update now')).toHaveCount(0)
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await click(page, 'Update now')
+  await expect(page.getByRole('alert')).toHaveText('Verification failed.')
+  await click(page, 'Dismiss')
+  await click(page, 'Back')
+  await expect(page.getByText('Sites are locked')).toBeVisible()
+  await click(page, 'Settings')
+  await enter(page)
+  await click(page, 'Continue')
+  await click(page, 'Update now')
+  await expect(page.getByRole('alert')).toHaveText('Verification failed.')
+  expect(await page.evaluate(() => (window as any).calls)).toEqual([
+    'auto',
+    'install 0.3.1',
+    'install 0.3.1',
+    'install 0.3.1',
+  ])
+})
+
+test('checks can be disabled and manual checks stay available', async ({ page }) => {
+  await open(page)
+  const settings = async () => {
+    await click(page, 'Settings')
+    await enter(page)
+    await click(page, 'Continue')
+  }
+  await settings()
+  const toggle = page.getByRole('switch', { name: 'Check for updates automatically' })
+  await expect(toggle).toBeChecked()
+  await toggle.click()
+  await click(page, 'Save settings')
+  await settings()
+  await expect(toggle).not.toBeChecked()
+  await click(page, 'Check now')
+  await expect(page.getByText('You’re up to date.')).toBeVisible()
+  await check(page, 'manual-update')
+  expect(await page.evaluate(() => (window as any).calls)).toEqual(['auto', 'manual'])
 })

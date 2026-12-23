@@ -1,6 +1,6 @@
 # Hidn architecture
 
-Hidn 0.2.1 builds two Windows executables. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
+Hidn 0.3.0 ships a Windows CLI, portable Desktop and an installed Desktop. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
 
 ## Dependencies and boundaries
 
@@ -12,6 +12,8 @@ Hidn 0.2.1 builds two Windows executables. The CLI exits after each command. Des
 | `hidn-desktop` | Tauri 2 shell, native tray, Windows startup preference, isolated React frontend and authenticated desktop operations |
 
 The CLI decides which commands require authentication. A new front end must apply the same policy before disclosing the list, editing it, changing settings, resetting or unlocking. The core is free of console prompts, window handles and unsafe code. It can be reused by another interface. Win32 calls stay behind the Windows boundary. Only native 64-bit Windows is supported for the application. Use `cargo test -p hidn-core` for portable policy tests.
+
+The installed build uses [signed updates](distribution.md). Portable omits the updater. The native visit command maps three fixed identifiers to the website, Ko-fi and GitHub Releases. It cannot open caller-supplied URLs.
 
 Desktop opens the same private configuration and takes the same writer lease as the CLI. Its commands call the engine directly. App startup registration is per Windows user and independent of the shared configuration. The WebView uses embedded assets. Its capabilities cover window controls and receiving events. Only the Rust side can request startup changes. The elevated helper handles a pending transaction before Tauri or the single-instance plugin starts.
 

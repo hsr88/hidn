@@ -1,7 +1,7 @@
 {
   "productName": "Hidn Desktop",
   "identifier": "run.hidn.desktop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "build": {
     "frontendDist": "ui/dist",
     "beforeBuildCommand": "npm --prefix ui run build"
@@ -31,8 +31,21 @@
       "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'; font-src 'self' data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEExREJGNzRGNjk0RDI0MTUKUldRVkpFMXBUL2Zib1haMGowOFN3WUpDUHJjVFBhMCs4S2Z2UzB0UVVwQWZNd1NMemZZZmZka00K",
+      "requireSignedVersion": true,
+      "endpoints": ["https://github.com/hsr88/hidn/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": ["nsis"],
+    "windows": {
+      "allowDowngrades": false,
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+    },
     "icon": ["icons/icon.ico", "icons/icon.png"]
   }
 }

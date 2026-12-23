@@ -12,10 +12,16 @@ Desktop exposes counts and lock status without a password. Opening the list or s
 
 The Desktop UI handles password strings in WebView2 memory, including the first setup step until setup finishes. It sends them through local Tauri IPC. It does not persist them in browser storage or pass them on a command line. JavaScript and IPC copies have no guaranteed erasure time. The CLI attempt limit below applies to each CLI invocation. Desktop verifies one submission at a time.
 
-- Setup requires two matching entries of at least 10 characters, up to 1024 bytes. Use a long unique passphrase. `rpassword` prompts without echo. Owned secret strings are zeroized on drop. OS buffers and transient library allocations are outside this guarantee.
+- Setup requires two matching entries up to 1024 bytes. The minimum defaults to 10 Unicode scalar values. Owners can choose 6–32 for new passwords. Short passwords increase offline guessing risk. Changing the minimum never changes verification of the existing password. Use a long unique passphrase. `rpassword` prompts without echo. Owned secret strings are zeroized on drop. OS buffers and transient library allocations are outside this guarantee.
 - The verifier uses Argon2id v19, 64 MiB, three iterations, one lane, a fresh 16-byte random salt and a 32-byte result. The fixed PHC parameters are checked before verification. See [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). There are three attempts per invocation. A restart resets the limit. Offline guessing remains possible.
 - `%LOCALAPPDATA%\Hidn\config.toml` contains plaintext hostnames and the verifier. Windows resolves Local AppData for the current token. Hidn explicitly assigns the current user as owner of the directory and each new configuration file at creation. A protected DACL grants access to that user and SYSTEM. Hidn checks the staged file before writing the verifier and checks the saved file again after replacement. It rejects reparse points and multi-link files, serializes writers and checks the previous config again before saving. Local NTFS with ordinary per-user ownership is expected.
 - Passwords are never accepted as arguments. Hostnames and URLs passed to `add` or `remove` may appear in shell history. Prefer bare hostnames. Avoid URLs with sensitive paths or queries.
+
+## Desktop network access
+
+Installed Desktop checks the public GitHub Releases feed once a day by default. GitHub and its download hosts receive ordinary HTTPS request metadata such as an IP address. Checks send no Hidn password, list, configuration or machine identifier. You can disable checks in Settings. Explicitly choosing a link opens your browser. Blocking and unlocking work offline. The portable app and CLI have no update check.
+
+The updater accepts a newer stable installer at the expected release URL. Tauri verifies the artifact and its signed version against the bundled public key. An invalid download never reaches the installer. This is separate from Windows publisher verification. See [distribution](distribution.md).
 
 ## Elevation and file safety
 

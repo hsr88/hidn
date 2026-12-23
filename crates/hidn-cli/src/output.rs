@@ -51,9 +51,9 @@ pub fn authenticate(config: &Config) -> Result<()> {
         password("Password: ")
     })
 }
-pub fn new_password() -> Result<(Secret, Secret)> {
+pub fn new_password(minimum: u8) -> Result<(Secret, Secret)> {
     Ok((
-        password("New password (at least 10 characters): ")?,
+        password(&format!("New password (at least {minimum} characters): "))?,
         password("Confirm password: ")?,
     ))
 }

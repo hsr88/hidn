@@ -150,6 +150,8 @@ fn wrong_scope_stale_and_expired_tickets_cannot_change_settings() -> Result<()> 
         ticket,
         close: true,
         startup: Some(true),
+        minimum: None,
+        auto_updates: None,
         password: None,
     };
     assert!(
@@ -185,6 +187,8 @@ fn settings_share_new_password_and_partial_scan_does_not_remove_block() -> Resul
         ticket: settings.ticket.unwrap(),
         close: true,
         startup: Some(true),
+        minimum: None,
+        auto_updates: None,
         password: Some(Password {
             first: new.clone(),
             second: new.clone(),
@@ -243,5 +247,44 @@ fn clearing_locked_sites_requires_a_valid_grant_and_windows_approval() -> Result
     assert!(f.run(clear(ticket)).is_err());
     let fresh = f.open(Scope::Websites)?.ticket.unwrap();
     assert!(!f.run(clear(fresh))?.locked);
+    Ok(())
+}
+
+#[test]
+fn shorter_password_and_background_check_preferences_are_authorized() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.run(Action::Lock)?;
+    let rules = f.state.rules.clone();
+    let pass = Secret::new(random_id()[..6].to_owned());
+    let save = |ticket, minimum, auto_updates| Action::Preferences {
+        ticket,
+        close: false,
+        startup: None,
+        minimum: Some(minimum),
+        auto_updates,
+        password: Some(Password {
+            first: pass.clone(),
+            second: pass.clone(),
+        }),
+    };
+    let grant = f.open(Scope::Settings)?;
+    assert_eq!(grant.minimum, Some(10));
+    let ticket = grant.ticket.unwrap();
+    assert!(f.run(save(ticket.clone(), 5, None)).is_err());
+    if !cfg!(feature = "installed") {
+        assert!(f.run(save(ticket.clone(), 6, Some(false))).is_err());
+    }
+    assert!(f.state.saved.minimum == 10 && f.state.saved.auto_updates);
+    let result = f.run(save(
+        ticket,
+        6,
+        cfg!(feature = "installed").then_some(false),
+    ))?;
+    assert!(result.locked && f.state.rules == rules && result.minimum.is_none());
+    assert_eq!(f.state.saved.minimum, 6);
+    assert_eq!(f.state.saved.auto_updates, !cfg!(feature = "installed"));
+    assert!(f.open(Scope::Settings).is_err());
+    f.state.saved.authenticate(|_| Ok(pass.clone()))?;
+    assert!(!f.run(Action::Unlock { password: pass })?.locked);
     Ok(())
 }

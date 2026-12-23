@@ -28,7 +28,9 @@ jobs:
           npm test
       - run: cargo +stable fmt --all -- --check
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo +stable clippy --locked -p hidn-desktop --features installed --all-targets -- -D warnings
       - run: cargo +stable test --locked --workspace
+      - run: cargo +stable test --locked -p hidn-desktop --features installed
       - run: cargo +stable build --workspace --locked --release
       - name: Test npm and npx offline
         shell: pwsh

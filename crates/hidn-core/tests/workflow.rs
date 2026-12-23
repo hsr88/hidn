@@ -204,3 +204,25 @@ fn crash_recovery_matches_live_rules_only() {
     assert!(remove.after.is_empty() && !remove.close_tabs);
     assert!(Plan::new(&USER, &m.live, Command::Unlock).is_err());
 }
+
+#[test]
+fn password_minimum_is_shared_without_invalidating_an_existing_password() -> Result<()> {
+    let legacy = toml::to_string(&*USER)?;
+    assert!(!legacy.contains("minimum") && !legacy.contains("auto_updates"));
+    let old: Config = toml::from_str(&legacy)?;
+    assert!(old.minimum == 10 && old.auto_updates);
+    let sample = || Secret::new("ąż🌙ćø猫".to_owned());
+    assert!(Config::new(Sites::new(), false, sample(), sample()).is_err());
+    assert!(Config::with_minimum(Sites::new(), false, sample(), sample(), 5).is_err());
+    let mut cfg = Config::with_minimum(Sites::new(), false, sample(), sample(), 6)?;
+    assert!(cfg.verify_password(sample())?);
+    cfg.minimum = 12;
+    cfg.auto_updates = false;
+    let mut cfg: Config = toml::from_str(&toml::to_string(&cfg)?)?;
+    assert!(!cfg.auto_updates && cfg.minimum == 12);
+    assert!(cfg.change_password(sample(), sample()).is_err());
+    assert!(cfg.verify_password(sample())?);
+    cfg.minimum = 33;
+    assert!(cfg.validate().is_err());
+    Ok(())
+}

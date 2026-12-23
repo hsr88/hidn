@@ -65,7 +65,7 @@ fn init() -> Result<()> {
     let sites = selection(&[], &names)?;
     preview(&sites)?;
     let close = yes("Try closing matching tabs each time you lock? Drafts may be lost.")?;
-    let (a, b) = new_password()?;
+    let (a, b) = new_password(hidn_core::DEFAULT_MINIMUM)?;
     let cfg = Config::new(sites, close, a, b)?;
     let mut guard = store.guard(true)?;
     let hosts = Session::inspect()?;
@@ -265,7 +265,7 @@ fn configured(action: Action) -> Result<bool> {
             return Ok(false);
         }
         Action::Password => {
-            let (a, b) = new_password()?;
+            let (a, b) = new_password(cfg.minimum)?;
             cfg.change_password(a, b)?;
             session.store(Some(&cfg))?;
             println!("Password changed.");

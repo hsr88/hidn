@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/hsr88/hidn/releases/tag/v0.3.0) (2026-12-23)
+
+- Choose a per-user Windows installer with daily update checks or keep the portable EXE. Updates require a click and a valid signature for the advertised version.
+- Turn automatic checks off in Settings or check GitHub on demand.
+- Set a minimum of 6–32 characters at setup or in Change password. The default is 10. Changing the minimum alone keeps the existing password valid.
+- Open hidn.run and Ko-fi from the home screen.
+- Upgrade the CLI before saving non-default settings. Version 0.3.0 reads earlier configurations and preserves active rules.
+
 ## [0.2.1](https://github.com/hsr88/hidn/releases/tag/v0.2.1) (2026-12-23)
 
 ### Fixed

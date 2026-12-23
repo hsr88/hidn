@@ -6,8 +6,8 @@
 
 <p align="center">
   A free website blocker for Windows 10 and 11 (x64)<br /><br />
-  <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-desktop.exe">Download Hidn Desktop v0.2.1</a></strong><br />
-  <a href="https://github.com/hsr88/hidn/releases/download/v0.2.1/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
+  <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-setup.exe">Download Hidn Desktop v0.3.0</a></strong><br />
+  <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-desktop.exe">Portable EXE</a> · <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
 </p>
 
 A friend needs your laptop to print a ticket. You close WhatsApp Web, but a click on your bookmark could bring the whole conversation back. With [Hidn](https://hidn.run/) you can block new visits to the sites you choose while staying signed in.
@@ -20,11 +20,25 @@ A friend needs your laptop to print a ticket. You close WhatsApp Web, but a clic
 
 ## Get started
 
-Save [hidn-desktop.exe](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-desktop.exe) somewhere you'll keep it. Double-click the file to open the app normally. You don't need an installer, a browser extension or a terminal. Desktop uses Microsoft Edge WebView2 Runtime.
+Run [hidn-setup.exe](https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-setup.exe) to install Hidn for your Windows account. If you prefer a single file, keep [hidn-desktop.exe](https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-desktop.exe) in a folder you control and open it directly. Both editions use Microsoft Edge WebView2 Runtime.
 
-1. Choose a Hidn password of at least 10 characters. Keep it somewhere safe. You'll need it to unlock sites or edit your settings.
+1. Choose a Hidn password. **Minimum length** starts at 10 characters. You can set it as low as 6. A longer, unique passphrase is safer. Keep it somewhere safe. You'll need it to unlock sites or edit your settings.
 2. On **Choose websites**, type an address such as `web.whatsapp.com` and click **+**. You can also pick a group like Messaging and remove the sites you don't need. Check the list before you continue.
 3. Choose whether to **Start with Windows**, then click **Finish setup**. If you already use the CLI on this Windows account, Hidn opens your existing setup.
+
+## Updates and passwords
+
+<img align="right" src="docs/assets/desktop-settings.png" width="230" alt="Settings with automatic checks enabled and Check now" />
+
+**Already using v0.2.1?** This first switch is manual. If you use **Start with Windows**, turn it off and save before moving to Setup. Right-click the cat by the clock, choose **Exit Hidn**, then run the new installer. Open Hidn and turn startup back on if you want it. Your list, password and active block stay in place.
+
+**Installed Desktop** checks GitHub Releases at most once a day while running. Click **Update now** to download, verify and install a newer version, or **Later** to keep working. Hidn restarts after installation. To turn checks off, open **Settings**, switch off **Check for updates automatically** and save. Use **Check now** whenever you like.
+
+**Portable** never checks in the background. Open **Settings → Latest release**, download the portable file, exit Hidn and replace your old copy. The CLI and npm package update separately.
+
+**To use a shorter password**, open **Settings → Change password**, select a minimum, enter your new password twice and save. Changing just the minimum leaves your password alone. If you also use the CLI, update it to v0.3.0 before saving new preferences. Older builds can’t read the extra settings.
+
+<br clear="right" />
 
 ## Before you share your PC
 
@@ -56,17 +70,17 @@ The rules affect everyone on this PC. Other users can see blocked addresses in H
 
 ## Run the Windows download
 
-The executables are unsigned. Windows may show an unknown publisher. Only approve a change you started. To check a download, get [SHA256SUMS.txt](https://github.com/hsr88/hidn/releases/download/v0.2.1/SHA256SUMS.txt) and compare the line for your file with its SHA-256 hash. You can do that in PowerShell in your download folder.
+The Windows files lack Authenticode signatures. The in-app updater separately checks the Tauri signature and version. Windows may show an unknown publisher. Only approve a change you started. To check a download, get [SHA256SUMS.txt](https://github.com/hsr88/hidn/releases/download/v0.3.0/SHA256SUMS.txt) and compare the line for your file with its SHA-256 hash. You can do that in PowerShell in your download folder.
 
 ```powershell
-Get-FileHash .\hidn-desktop.exe -Algorithm SHA256
+Get-FileHash .\hidn-setup.exe -Algorithm SHA256
 ```
 
 If the values differ, don't run the file.
 
 ## Command line version
 
-The [CLI download](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn.exe) and [CLI ZIP](https://github.com/hsr88/hidn/releases/download/v0.2.1/hidn-v0.2.1-windows-x86_64.zip) are optional. If you use the ZIP, extract it first. Open PowerShell in the folder with `hidn.exe` and run `.\hidn.exe --help`.
+The [CLI download](https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn.exe) and [CLI ZIP](https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-v0.3.0-windows-x86_64.zip) are optional. If you use the ZIP, extract it first. Open PowerShell in the folder with `hidn.exe` and run `.\hidn.exe --help`.
 
 Desktop and the CLI share the same password, list, tab preference and rules on your Windows account. You can lock with one and unlock with the other. If you've already set up Desktop, skip `hidn init`.
 
@@ -166,7 +180,7 @@ Neither tested browser supplied a reliable background URL on its native tabs. If
 Here is an example of a partial result with one browser open.
 
 ```text
-hidn 0.2.1
+hidn 0.3.0
 
 HOSTS rules active for 2 hostnames.
 Chrome   2 matching tab(s) closed, 1 tab(s) skipped, host unavailable
@@ -185,7 +199,7 @@ Check them before sharing your computer.
 
 ## Diagnostics, recovery and uninstall
 
-If you use Desktop, click **Unlock websites** before removing the app. In Settings, turn off **Start with Windows**, save, then right-click the cat by the clock and choose **Exit Hidn**. Deleting the EXE leaves your list and settings on this computer.
+If you use Desktop, click **Unlock websites** before removing the app. In Settings, turn off **Start with Windows**, save, then right-click the cat by the clock and choose **Exit Hidn**. Uninstall Hidn Desktop in Windows Settings or delete the portable file. Removing the app leaves your list and settings on this computer.
 
 For a read-only check, run `hidn doctor` with the CLI. A successful COM check alone cannot establish browser compatibility. If UAC was denied, retry as the original user. If a write was interrupted, the next modifying command compares the managed block with both journal states. Stop on conflicts. The [recovery guide](docs/security.md#recovery) covers damaged markers, lost passwords, private ACLs and backup review.
 
@@ -205,4 +219,4 @@ cargo build --locked --release
 
 The outputs are `target\release\hidn-desktop.exe` and `target\release\hidn.exe`. The React app and fonts are embedded in Desktop. For a CLI-only build without Node.js, run `cargo build -p hidn-cli --locked --release`. See [testing](docs/testing.md) for all checks, including [offline npm packaging](docs/testing.md#offline-npm-packaging).
 
-[Architecture](docs/architecture.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)
+[Windows packaging](docs/distribution.md) · [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Testing](docs/testing.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md)

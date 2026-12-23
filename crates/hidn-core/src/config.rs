@@ -20,11 +20,37 @@ fn argon() -> Argon2<'static> {
     )
 }
 
-fn hash_password(first: Secret, second: Secret) -> Result<String> {
+pub const DEFAULT_MINIMUM: u8 = 10;
+
+fn default_minimum() -> u8 {
+    DEFAULT_MINIMUM
+}
+fn normal_minimum(value: &u8) -> bool {
+    *value == DEFAULT_MINIMUM
+}
+fn automatic() -> bool {
+    true
+}
+fn enabled(value: &bool) -> bool {
+    *value
+}
+
+pub fn check_minimum(minimum: u8) -> Result<()> {
+    ensure!(
+        (6..=32).contains(&minimum),
+        "Choose a minimum between 6 and 32 characters."
+    );
+    Ok(())
+}
+
+fn hash_password(first: Secret, second: Secret, minimum: u8) -> Result<String> {
+    check_minimum(minimum)?;
     ensure!(first == second, "Passwords do not match");
     ensure!(
-        first.chars().count() >= 10 && first.len() <= 1024 && !first.trim().is_empty(),
-        "Use at least 10 characters and at most 1024 bytes"
+        first.chars().count() >= usize::from(minimum)
+            && first.len() <= 1024
+            && !first.trim().is_empty(),
+        "Use at least {minimum} characters and at most 1,024 bytes."
     );
     drop(second);
     let salt = SaltString::generate(&mut OsRng);
@@ -49,6 +75,10 @@ pub struct Config {
     password_phc: String,
     pub sites: Sites,
     pub close_tabs: bool,
+    #[serde(default = "default_minimum", skip_serializing_if = "normal_minimum")]
+    pub minimum: u8,
+    #[serde(default = "automatic", skip_serializing_if = "enabled")]
+    pub auto_updates: bool,
     pub pending: Option<Pending>,
 }
 
@@ -69,10 +99,22 @@ pub enum Change {
 
 impl Config {
     pub fn new(sites: Sites, close_tabs: bool, first: Secret, second: Secret) -> Result<Self> {
+        Self::with_minimum(sites, close_tabs, first, second, DEFAULT_MINIMUM)
+    }
+
+    pub fn with_minimum(
+        sites: Sites,
+        close_tabs: bool,
+        first: Secret,
+        second: Secret,
+        minimum: u8,
+    ) -> Result<Self> {
         let config = Self {
+            minimum,
+            auto_updates: true,
             version: 1,
             id: random_id(),
-            password_phc: hash_password(first, second)?,
+            password_phc: hash_password(first, second, minimum)?,
             sites,
             close_tabs,
             pending: None,
@@ -82,6 +124,7 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<()> {
+        check_minimum(self.minimum)?;
         ensure!(
             self.version == 1 && valid_id(&self.id) && self.sites.len() <= MAX_SITES,
             "Invalid configuration or unsupported format"
@@ -126,7 +169,7 @@ impl Config {
     }
 
     pub fn change_password(&mut self, first: Secret, second: Secret) -> Result<()> {
-        self.password_phc = hash_password(first, second)?;
+        self.password_phc = hash_password(first, second, self.minimum)?;
         Ok(())
     }
 

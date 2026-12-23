@@ -11,10 +11,15 @@ import {
   KeyRound,
   Power,
   PanelTopClose,
+  RefreshCw,
+  ArrowUpRight,
   ChevronRight,
 } from 'lucide-react'
 import { normalize, presets, validate, type Password, type View } from './api'
 import { Cat } from './Cat'
+import { invoke } from '@tauri-apps/api/core'
+import type { Updates } from './Extras'
+import { version } from '../package.json'
 
 export function PasswordField({
   label,
@@ -255,37 +260,74 @@ export function Websites({
   )
 }
 
+function Minimum({ value, change }: { value: number; change: (n: number) => void }) {
+  return (
+    <label className="minimum">
+      Minimum length
+      <select value={value} onChange={(e) => change(Number(e.target.value))}>
+        {Array.from({ length: 27 }, (_, i) => (
+          <option key={i} value={i + 6}>
+            {i + 6} characters
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function Settings({
+  updates,
+  install,
   view,
   save,
 }: {
+  updates: Updates
+  install: () => void
   view: View
-  save: (close: boolean, startup: boolean | null, password?: Password) => void
+  save: (
+    close: boolean,
+    startup: boolean | null,
+    minimum: number,
+    auto: boolean | undefined,
+    password?: Password,
+  ) => void
 }) {
+  const [minimum, setMinimum] = useState(view.minimum ?? 10)
+  const [auto, setAuto] = useState(view.autoUpdates ?? true)
   const [close, setClose] = useState(view.close)
   const [startup, setStartup] = useState(view.startup)
   const [password, setPassword] = useState({ first: '', second: '' })
   const [changing, setChanging] = useState(false)
+  const dirty =
+    close !== view.close || startup !== view.startup || auto !== (view.autoUpdates ?? true)
   const [error, setError] = useState('')
   return (
     <form
-      className="screen"
+      className="screen settings"
       onSubmit={(e) => {
         e.preventDefault()
-        if (changing && validate(password)) {
-          setError(validate(password))
+        const replace = changing && !!(password.first || password.second)
+        if (replace && validate(password, minimum)) {
+          setError(validate(password, minimum))
           return
         }
-        save(close, startup, changing ? password : undefined)
+        save(
+          close,
+          startup,
+          minimum,
+          view.installed ? auto : undefined,
+          replace ? password : undefined,
+        )
       }}
     >
       <h1>{changing ? 'Change password' : 'Settings'}</h1>
       {changing ? (
         <>
           <p>
-            Use at least 10 characters. Your new password will work in both Desktop and the
-            terminal.
+            Choose a minimum for new passwords. Leave both fields blank to keep your current
+            password.
           </p>
+          <Minimum value={minimum} change={setMinimum} />
           <PasswordPair value={password} set={setPassword} />
           {error && <small role="alert">{error}</small>}
           <button
@@ -293,6 +335,7 @@ export function Settings({
             className="link"
             onClick={() => {
               setPassword({ first: '', second: '' })
+              setMinimum(view.minimum ?? 10)
               setChanging(false)
             }}
           >
@@ -301,7 +344,10 @@ export function Settings({
         </>
       ) : (
         <>
-          <p>These preferences stay on this computer.</p>
+          <p>
+            Hidn {version}
+            {!view.installed && ' · Portable'}
+          </p>
           <Switch
             title="Start with Windows"
             hint={
@@ -323,7 +369,64 @@ export function Settings({
             <span>Change password</span>
             <ChevronRight />
           </button>
-          <p className="note">Exiting Hidn or restarting Windows leaves your block in place.</p>
+          {view.installed ? (
+            <>
+              <Switch
+                title="Check for updates automatically"
+                hint="Daily via GitHub. Install when ready."
+                icon={<RefreshCw />}
+                checked={auto}
+                onChange={() => setAuto(!auto)}
+              />
+              <div className="update-actions">
+                <small aria-live="polite">
+                  {updates.checking
+                    ? 'Checking GitHub…'
+                    : updates.available
+                      ? dirty
+                        ? 'Save changes before updating.'
+                        : 'Hidn ' + updates.available + ' is ready.'
+                      : updates.message}
+                </small>
+                {updates.available ? (
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={dirty || updates.checking}
+                    onClick={install}
+                  >
+                    Update now
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={updates.checking}
+                    onClick={updates.check}
+                  >
+                    Check now
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="row"
+              onClick={() =>
+                void invoke('visit', { destination: 'releases' }).catch(() =>
+                  setError('Couldn’t open your browser.'),
+                )
+              }
+            >
+              <RefreshCw />
+              <span>
+                Latest release<small>Portable updates are manual.</small>
+              </span>
+              <ArrowUpRight />
+            </button>
+          )}
+          {error && <small role="alert">{error}</small>}
         </>
       )}
       <button className="primary bottom">
@@ -335,6 +438,8 @@ export function Settings({
 }
 
 export function Start({
+  minimum,
+  setMinimum,
   step,
   password,
   setPassword,
@@ -343,6 +448,8 @@ export function Start({
   next,
   finish,
 }: {
+  minimum: number
+  setMinimum: (value: number) => void
   step: number
   password: Password
   setPassword: (p: Password) => void
@@ -388,14 +495,15 @@ export function Start({
       className="screen first"
       onSubmit={(e) => {
         e.preventDefault()
-        const issue = validate(password)
+        const issue = validate(password, minimum)
         if (issue) setError(issue)
         else next()
       }}
     >
       <Cat />
       <h1>Set a password</h1>
-      <p>Use at least 10 characters. You’ll need it to unlock websites and edit your list.</p>
+      <p>You’ll need it to unlock sites and edit your list.</p>
+      <Minimum value={minimum} change={setMinimum} />
       <PasswordPair
         value={password}
         set={(p) => {

@@ -22,6 +22,24 @@ impl Startup for AppHandle {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Destination {
+    Website,
+    Support,
+    Releases,
+}
+
+#[tauri::command]
+fn visit(destination: Destination) -> Result<(), &'static str> {
+    let url = match destination {
+        Destination::Website => "https://hidn.run/",
+        Destination::Support => "https://ko-fi.com/hsr",
+        Destination::Releases => "https://github.com/hsr88/hidn/releases/latest",
+    };
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|_| "Couldn’t open your browser.")
+}
+
 #[tauri::command]
 fn presets() -> Result<Presets, &'static str> {
     hidn_core::presets().map_err(|_| "Couldn’t load website groups.")
@@ -114,7 +132,7 @@ pub fn start() {
         std::process::exit(1);
     }
 
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _| {
             if !argv.iter().any(|a| a == "--startup") {
                 show(app, "home");
@@ -125,10 +143,25 @@ pub fn start() {
                 .arg("--startup")
                 .build(),
         )
-        .manage(Engine::default())
+        .manage(Engine::default());
+    #[cfg(feature = "installed")]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(crate::updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
-            perform, presets, normalize, forget
-        ])
+            perform,
+            presets,
+            normalize,
+            forget,
+            visit,
+            crate::updates::check_updates,
+            crate::updates::install_update
+        ]);
+    #[cfg(not(feature = "installed"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        perform, presets, normalize, forget, visit
+    ]);
+    let result = builder
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();

@@ -14,6 +14,8 @@ Pop-Location
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo clippy --locked -p hidn-desktop --features installed --all-targets -- -D warnings
+cargo test --locked -p hidn-desktop --features installed
 cargo build --release
 .\target\release\hidn.exe --help
 .\target\release\hidn.exe --version
@@ -31,6 +33,8 @@ The regular suite has no need for an interactive desktop. It never writes the sy
 | Windows temporary files | Private initialization and ACLs, writer lease, tampering, malformed or duplicate markers, external aliases, byte preservation, sharing failure, hard links, edits during lock, backup, rollback, repeat lock and unlock, active list updates, reset |
 
 ## Desktop coverage
+
+The installed suite checks the daily throttle, installer URL, updater policy and password-gated preferences. The [release verifier](distribution.md) also tests the actual signature against modified bytes and a changed version with a simulated older client. It never runs the installer. Playwright covers both footer targets, portable mode, manual checks, update dismissal, failed installation and the password minimum.
 
 The Playwright tests run the compiled interface against an isolated mock IPC transport. They cover first launch, presets, an invalid name, a manual entry, password gates, tray navigation, simulated UAC focus loss, tab warnings and private view dismissal. They do not use browser profiles from the machine. Rust tests use fake startup and browser adapters, an in-memory transaction backend and separate temporary-file Windows tests. No test registers a real login item.
 

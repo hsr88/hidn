@@ -39,6 +39,7 @@ pub enum Scope {
 pub enum Action {
     Status,
     Initialize {
+        minimum: u8,
         password: Password,
         sites: Vec<String>,
         startup: bool,
@@ -60,6 +61,9 @@ pub enum Action {
         close: bool,
         startup: Option<bool>,
         password: Option<Password>,
+        minimum: Option<u8>,
+        #[serde(rename = "autoUpdates")]
+        auto_updates: Option<bool>,
     },
 }
 
@@ -67,6 +71,9 @@ pub enum Action {
 #[serde(rename_all = "camelCase")]
 pub struct View {
     ready: bool,
+    installed: bool,
+    minimum: Option<u8>,
+    auto_updates: Option<bool>,
     count: usize,
     locked: bool,
     close: bool,
@@ -83,6 +90,7 @@ impl View {
         ensure!(actual.is_empty() || actual == &config.sites, INCONSISTENT);
         Ok(Self {
             ready: true,
+            installed: cfg!(feature = "installed"),
             count: config.sites.len(),
             locked: !actual.is_empty(),
             close: config.close_tabs,
@@ -104,20 +112,6 @@ fn names(input: Vec<String>) -> Result<Sites> {
         .into_iter()
         .map(|s| s.parse::<Host>().context("Enter a valid website address."))
         .collect()
-}
-
-fn validate(password: &Password) -> Result<()> {
-    ensure!(
-        password.first == password.second,
-        "The passwords don’t match."
-    );
-    ensure!(
-        password.first.chars().count() >= 10
-            && password.first.len() <= 1024
-            && !password.first.trim().is_empty(),
-        "Use at least 10 characters and at most 1,024 bytes."
-    );
-    Ok(())
 }
 
 fn authenticate(cfg: &Config, password: Secret) -> Result<()> {
@@ -221,6 +215,15 @@ impl Engine {
         }
     }
 
+    #[cfg(feature = "installed")]
+    pub fn when_idle(
+        &self,
+        task: impl FnOnce() -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        let _guard = self.operation.try_lock().map_err(|_| BUSY)?;
+        task()
+    }
+
     pub fn busy(&self) -> bool {
         self.operation.try_lock().is_err()
     }
@@ -241,15 +244,16 @@ impl Engine {
             *grant = None;
         }
         if let Action::Initialize {
+            minimum,
             password,
             sites,
             startup: enabled,
         } = action
         {
-            validate(&password)?;
             let sites = names(sites)?;
             ensure!(!sites.is_empty(), "Choose at least one website.");
-            let config = Config::new(sites, false, password.first, password.second)?;
+            let config =
+                Config::with_minimum(sites, false, password.first, password.second, minimum)?;
             let mut guard = Store::local()?
                 .guard(true)
                 .context("Hidn may already be set up. Reopen the window to check.")?;
@@ -316,7 +320,13 @@ impl<S: Startup> Editor<'_, S> {
                 view.ticket = Some(ticket.clone());
                 match scope {
                     Scope::Websites => view.sites = Some(cfg.sites.clone()),
-                    Scope::Settings => view.startup = startup.enabled().ok(),
+                    Scope::Settings => {
+                        view.startup = startup.enabled().ok();
+                        view.minimum = Some(cfg.minimum);
+                        if cfg!(feature = "installed") {
+                            view.auto_updates = Some(cfg.auto_updates);
+                        }
+                    }
                 }
                 *grant = Some(Grant {
                     ticket,
@@ -332,6 +342,8 @@ impl<S: Startup> Editor<'_, S> {
                 ticket,
                 close,
                 startup: requested,
+                minimum,
+                auto_updates,
                 password,
             } => {
                 grant.as_ref().context(EXPIRED)?.check(
@@ -341,8 +353,15 @@ impl<S: Startup> Editor<'_, S> {
                     view.locked,
                     epoch,
                 )?;
+                if let Some(minimum) = minimum {
+                    hidn_core::check_minimum(minimum)?;
+                    cfg.minimum = minimum;
+                }
+                if let Some(enabled) = auto_updates {
+                    ensure!(cfg!(feature = "installed"), "Portable uses manual updates.");
+                    cfg.auto_updates = enabled;
+                }
                 if let Some(p) = password {
-                    validate(&p)?;
                     cfg.change_password(p.first, p.second)?;
                 }
                 cfg.close_tabs = close;

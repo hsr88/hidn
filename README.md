@@ -7,7 +7,7 @@
 <p align="center">
   A free website blocker for Windows 10 and 11 (x64)<br /><br />
   <strong><a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-setup.exe">Download Hidn Desktop v0.3.0</a></strong><br />
-  <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-desktop.exe">Portable EXE</a> · <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
+  <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/hidn-desktop.exe">Portable EXE</a> · <a href="https://github.com/hsr88/hidn/releases/download/v0.3.0/SHA256SUMS.txt">Checksums</a> · <a href="https://hidn.run/blog">Step-by-step guides</a> · <a href="#roadmap">Roadmap</a> · <a href="#command-line-version">Command line</a> · <a href="LICENSE">MIT license</a>
 </p>
 
 A friend needs your laptop to print a ticket. You close WhatsApp Web, but a click on your bookmark could bring the whole conversation back. With [Hidn](https://hidn.run/) you can block new visits to the sites you choose while staying signed in.
@@ -52,13 +52,17 @@ The block survives **Exit Hidn**, a restart and a full shutdown. Windows keeps t
 
 ### How do I change the list?
 
-Click **Manage websites**, enter your password and edit the addresses. Click **Save websites**. If the block is on, the changes take effect right away. To clear the list, remove the last address, click **Save websites** and approve the Windows prompt if the block is on. Hidn lifts the block and keeps your password and settings. The back arrow discards unsaved edits.
+Click **Manage websites**, enter your password and edit the addresses. Click **Save websites**. If the block is on, approve the Windows prompt to update the rules. To clear the list, remove the last address and save. Hidn lifts the block and keeps your password and settings. The back arrow discards unsaved edits.
 
 Enter `facebook.com` and `www.facebook.com` separately. Blocking a page like `www.facebook.com/messages/` affects all of `www.facebook.com`, including the feed. See the [Facebook guide](https://hidn.run/guides/block-facebook-on-windows) for an example.
 
 ### Can Hidn close tabs for me?
 
 **Close matching tabs** is optional and experimental. Each time you lock, Hidn checks Chrome and Edge once. It can only close a tab if it can verify the address. Background tabs often stay open. Save drafts before turning this on. Unlocking won't reopen anything.
+
+### Why can I still open a blocked site in Chrome?
+
+Chrome can reuse a connection it opened before you locked the site. Save your work, choose **⋮ → Exit** in Chrome, then reopen it and try the address in a new tab. If the site still loads, check the exact address in **Manage websites**, including `www` if you use it.
 
 ### What can someone still see?
 
@@ -75,6 +79,17 @@ Get-FileHash .\hidn-setup.exe -Algorithm SHA256
 ```
 
 If the values differ, don't run the file.
+
+## Roadmap
+
+For **v0.3.1**, we're focusing on what happens when you lock a site while your browser is open.
+
+- [ ] Refresh the Windows DNS cache automatically after locking websites.
+- [ ] Check whether Windows still returns a usable address for each blocked site after saving the rules. Show which sites need attention.
+- [ ] Improve how Hidn closes matching tabs in Chrome and Edge. Leave a tab open if Hidn can't verify its address.
+- [ ] Investigate whether Hidn can immediately disconnect a blocked site without interrupting other sites that share the connection.
+
+See the [full roadmap](docs/roadmap.md) for later ideas, including temporary unlocks and keyboard shortcuts.
 
 ## Command line version
 

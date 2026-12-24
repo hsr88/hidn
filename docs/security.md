@@ -33,6 +33,8 @@ The helper holds a read handle denying competing writers, stages a sibling, flus
 
 ## Recovery
 
+If Desktop says “Invalid configuration” after an upgrade or a restart, check which copy Windows opened first. An older portable build can reject settings saved by a newer version. Right-click the tray icon, choose **Exit Hidn**, then open the current version from the Start menu. Closing the window leaves the old process running. If the current version works, check **Start with Windows** in Settings and keep the configuration intact.
+
 1. Stop other Hidn invocations. Run `hidn doctor` and `hidn status` from the original account. Do not send anyone the config, PHC string, HOSTS, backups, browser addresses or dumps.
 2. If a valid journal exists and the observed block is exactly the old or intended set, the next modifying command reconciles it. A read-only check never commits it. Retry the intended command. On reset failure the configuration remains available unless rule removal and deletion already succeeded.
 3. If markers are damaged, the account changed or the password is lost, the machine owner can use an elevated editor. Preserve separate copies of the **current** file and configuration before manual edits. Compare the ID in the config, if available, with both markers in `%SystemRoot%\System32\drivers\etc\hosts`. Review the matching backup and any transaction backup. Remove only the confirmed Hidn lines and markers. Preserve all unrelated changes, encoding and permissions. Never overwrite the entire live file from an old backup. If the file itself is missing, review the newest displaced copy and restore the missing content with administrator help before proceeding.

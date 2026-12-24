@@ -37,7 +37,10 @@ pub enum Scope {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Action {
-    Status,
+    Status {
+        #[serde(default, rename = "checkStartup")]
+        check_startup: bool,
+    },
     Initialize {
         minimum: u8,
         password: Password,
@@ -78,7 +81,7 @@ pub struct View {
     locked: bool,
     close: bool,
     sites: Option<Sites>,
-    startup: Option<bool>,
+    startup: Option<StartupState>,
     ticket: Option<String>,
     closed: Option<usize>,
     pub partial: bool,
@@ -161,16 +164,29 @@ pub struct Engine {
     epoch: AtomicUsize,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StartupState {
+    #[default]
+    Off,
+    Current,
+    Other,
+}
+
 pub trait Startup {
-    fn enabled(&self) -> Result<bool>;
+    fn startup_state(&self) -> Result<StartupState>;
     fn set(&self, value: bool) -> Result<()>;
 }
 
 fn apply_startup(startup: &impl Startup, requested: Option<bool>, view: &mut View) {
     if let Some(value) = requested {
-        let changed = startup.enabled().is_ok_and(|enabled| enabled == value)
-            || (startup.set(value).is_ok()
-                && startup.enabled().is_ok_and(|enabled| enabled == value));
+        let expected = if value {
+            StartupState::Current
+        } else {
+            StartupState::Off
+        };
+        let matches = || startup.startup_state().ok() == Some(expected);
+        let changed = matches() || (startup.set(value).is_ok() && matches());
         if !changed {
             view.warning = Some(
                 "Your Hidn settings were saved, but Windows couldn’t update startup. Check Settings.",
@@ -229,8 +245,16 @@ impl Engine {
     }
 
     pub fn dispatch(&self, action: Action, startup: &impl Startup) -> Result<View> {
-        if matches!(action, Action::Status) {
-            return status();
+        if let Action::Status { check_startup } = action {
+            let mut view = status()?;
+            if check_startup
+                && view.ready
+                && startup.startup_state().ok() == Some(StartupState::Other)
+            {
+                view.warning =
+                    Some("Windows has an old startup path for Hidn. Open Settings to fix it.");
+            }
+            return Ok(view);
         }
         let mut grant = self
             .operation
@@ -321,7 +345,7 @@ impl<S: Startup> Editor<'_, S> {
                 match scope {
                     Scope::Websites => view.sites = Some(cfg.sites.clone()),
                     Scope::Settings => {
-                        view.startup = startup.enabled().ok();
+                        view.startup = startup.startup_state().ok();
                         view.minimum = Some(cfg.minimum);
                         if cfg!(feature = "installed") {
                             view.auto_updates = Some(cfg.auto_updates);

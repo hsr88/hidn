@@ -585,6 +585,15 @@ small[role='alert'] {
   min-height: 54px;
   padding-block: 8px;
 }
+.startup-repair {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.startup-repair .link {
+  white-space: nowrap;
+  font-size: 13px;
+}
 .settings p {
   margin-bottom: 10px;
 }

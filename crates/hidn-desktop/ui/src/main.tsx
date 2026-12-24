@@ -124,7 +124,7 @@ function App() {
   function refresh(route = 'home') {
     void run(
       'Checking websites',
-      () => perform({ type: 'status' }),
+      () => perform({ type: 'status', checkStartup: true }),
       (data) => {
         home(data)
         if (!data.ready) return
@@ -191,24 +191,31 @@ function App() {
     }
     if (!inFlight.current) refresh(route)
   })
-  const focus = useEffectEvent(() => {
+  const checkStatus = useEffectEvent(() => {
     // A native tray route can arrive in the same frame as the focus event.
     // A status read must never consume the pending route or busy state.
     if (page !== 'home' || inFlight.current) return
     const id = generation.current
     void perform({ type: 'status' })
       .then((data) => {
+        if (id !== generation.current) return
+        if (!view) setProblem('')
         if (
-          id === generation.current &&
-          (!view ||
-            view.count !== data.count ||
-            view.close !== data.close ||
-            view.locked !== data.locked ||
-            view.ready !== data.ready)
+          !view ||
+          view.count !== data.count ||
+          view.close !== data.close ||
+          view.locked !== data.locked ||
+          view.ready !== data.ready
         )
           home(data)
       })
-      .catch(() => {})
+      .catch((error) => {
+        if (id !== generation.current) return
+        setView(undefined)
+        setProblem(
+          typeof error === 'string' ? error : 'Couldn’t verify the active rules. Try again.',
+        )
+      })
   })
   const dismiss = useEffectEvent(() => {
     if (page === 'start' && step === 1) setPassword(empty)
@@ -242,12 +249,12 @@ function App() {
           .catch(() => setView(undefined))
       }),
     ]
-    window.addEventListener('focus', focus)
+    window.addEventListener('focus', checkStatus)
     window.addEventListener('blur', dismiss)
     refresh()
     return () => {
       for (const handler of handlers) void handler.then((stop) => stop())
-      window.removeEventListener('focus', focus)
+      window.removeEventListener('focus', checkStatus)
       window.removeEventListener('blur', dismiss)
     }
   }, [])
@@ -259,29 +266,10 @@ function App() {
   useEffect(() => {
     if (page !== 'home') return
     const timer = setInterval(() => {
-      if (!document.hasFocus() || inFlight.current) return
-      const id = generation.current
-      void perform({ type: 'status' })
-        .then((data) => {
-          if (id !== generation.current) return
-          if (
-            !data.ready ||
-            !view ||
-            view.locked !== data.locked ||
-            view.count !== data.count ||
-            view.close !== data.close
-          )
-            home(data)
-        })
-        .catch(() => {
-          if (id === generation.current) {
-            setView(undefined)
-            setProblem('Couldn’t verify the active rules. Try again.')
-          }
-        })
+      if (document.hasFocus()) checkStatus()
     }, 5000)
     return () => clearInterval(timer)
-  }, [page, view])
+  }, [page])
 
   const showBack = page !== 'home' && (page !== 'start' || step > 1)
   const locked = view?.locked === true

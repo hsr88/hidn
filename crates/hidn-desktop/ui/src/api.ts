@@ -9,7 +9,7 @@ export type View = {
   locked: boolean
   close: boolean
   sites: string[] | null
-  startup: boolean | null
+  startup: 'off' | 'current' | 'other' | null
   ticket: string | null
   closed: number | null
   partial: boolean
@@ -17,7 +17,8 @@ export type View = {
 }
 export type Scope = 'websites' | 'settings'
 type Action =
-  | { type: 'status' | 'lock' }
+  | { type: 'status'; checkStartup?: boolean }
+  | { type: 'lock' }
   | { type: 'initialize'; minimum: number; password: Password; sites: string[]; startup: boolean }
   | { type: 'unlock'; password: string }
   | { type: 'open'; scope: Scope; password: string }

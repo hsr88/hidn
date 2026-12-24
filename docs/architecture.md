@@ -1,6 +1,6 @@
 # Hidn architecture
 
-Hidn 0.3.0 ships a Windows CLI, portable Desktop and an installed Desktop. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
+Hidn 0.3.1 ships a Windows CLI, portable Desktop and an installed Desktop. The CLI exits after each command. Desktop can stay in the tray. Neither process needs to keep running to enforce a saved block.
 
 ## Dependencies and boundaries
 

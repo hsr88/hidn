@@ -183,7 +183,7 @@ mod tests {
         let mut context = mock_context(noop_assets());
         let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))?;
         context.config_mut().plugins = serde_json::from_value(config["plugins"].clone())?;
-        const TEST_CLIENT: &str = "0.0.2";
+        const TEST_CLIENT: &str = "0.3.0";
         context.package_info_mut().version = TEST_CLIENT.parse()?;
         let app = mock_builder()
             .plugin(tauri_plugin_updater::Builder::new().build())

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/hsr88/hidn/releases/tag/v0.3.1) (2026-12-24)
+
+- Desktop checks which copy Windows is set to launch at sign-in. If the startup path is out of date, open Settings and choose **Use this copy** or **Turn off**, then save.
+- Saving unrelated preferences leaves the Windows startup entry alone.
+- Desktop keeps the specific error visible when it checks the block again. The error clears when Hidn can read the current state.
+- The CLI and npm package use the same release number. Commands, saved passwords and blocking rules are unchanged.
+
 ## [0.3.0](https://github.com/hsr88/hidn/releases/tag/v0.3.0) (2026-12-23)
 
 - Choose a per-user Windows installer with daily update checks or keep the portable EXE. Updates require a click and a valid signature for the advertised version.

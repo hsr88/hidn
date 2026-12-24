@@ -1,4 +1,4 @@
-use crate::engine::{Action, Engine, Startup, View};
+use crate::engine::{Action, Engine, Startup, StartupState, View};
 use anyhow::Result;
 use hidn_core::{Host, Presets};
 use tauri::{
@@ -8,18 +8,55 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 
+// auto-launch considers any Run value with the same product name enabled.
+// Both editions use that name. Compare the entire command it would write.
+fn startup_target(command: &str, exe: &std::path::Path) -> StartupState {
+    let expected = format!("\"{}\" --startup", exe.display());
+    if command.eq_ignore_ascii_case(&expected) && command.ends_with(" --startup") && exe.is_file() {
+        StartupState::Current
+    } else {
+        StartupState::Other
+    }
+}
+
 impl Startup for AppHandle {
-    fn enabled(&self) -> Result<bool> {
-        Ok(self.autolaunch().is_enabled()?)
+    fn startup_state(&self) -> Result<StartupState> {
+        if !self.autolaunch().is_enabled()? {
+            return Ok(StartupState::Off);
+        }
+        let command = windows_registry::CURRENT_USER
+            .open(r"Software\Microsoft\Windows\CurrentVersion\Run")?
+            .get_string(&self.package_info().name)?;
+        Ok(startup_target(&command, &std::env::current_exe()?))
     }
     fn set(&self, value: bool) -> Result<()> {
         if value {
+            anyhow::ensure!(std::env::current_exe()?.is_file(), "Hidn has moved.");
             self.autolaunch().enable()?;
         } else {
             self.autolaunch().disable()?;
         }
         Ok(())
     }
+}
+
+#[test]
+fn startup_requires_the_current_file_and_the_exact_silent_flag() -> Result<()> {
+    let file = std::env::current_exe()?;
+    let command = format!("\"{}\" --startup", file.display());
+    assert_eq!(startup_target(&command, &file), StartupState::Current);
+    for wrong in [
+        r#""C:\Downloads\hidn-desktop (1).exe" --startup"#.to_owned(),
+        format!("\"{}\"", file.display()),
+        format!("{command} extra"),
+        command.replace("--startup", "--STARTUP"),
+    ] {
+        assert_eq!(startup_target(&wrong, &file), StartupState::Other);
+    }
+    let missing = file.join("moved.exe");
+    let stale = format!("\"{}\" --startup", missing.display());
+    assert_eq!(startup_target(&stale, &missing), StartupState::Other);
+    Ok(())
 }
 
 #[derive(serde::Deserialize)]

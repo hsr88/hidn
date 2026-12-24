@@ -11,7 +11,7 @@ Push-Location crates/hidn-desktop
 Pop-Location
 ```
 
-The installer targets the current Windows user. It installs outside the private Hidn configuration. The portable and installed versions use the same credentials and rules. Exit one before opening the other. When switching paths, turn startup off in the old copy before exiting, then enable it from the new copy. No update writes HOSTS.
+The installer targets the current Windows user. It installs outside the private Hidn configuration. The portable and installed versions use the same credentials and rules. Exit one before opening the other. When switching paths, turn startup off in the old copy before exiting, then enable it from the new copy. If startup still points to a different file, open the copy you want to keep, choose **Settings → Use this copy** and save. No update writes HOSTS.
 
 ## Check, build, sign, publish
 

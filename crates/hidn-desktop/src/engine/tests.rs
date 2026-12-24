@@ -27,13 +27,17 @@ impl Backend for Memory {
     }
 }
 #[derive(Default)]
-struct FakeStartup(Cell<bool>);
+struct FakeStartup(Cell<StartupState>);
 impl Startup for FakeStartup {
-    fn enabled(&self) -> Result<bool> {
+    fn startup_state(&self) -> Result<StartupState> {
         Ok(self.0.get())
     }
     fn set(&self, value: bool) -> Result<()> {
-        self.0.set(value);
+        self.0.set(if value {
+            StartupState::Current
+        } else {
+            StartupState::Off
+        });
         Ok(())
     }
 }
@@ -173,7 +177,32 @@ fn wrong_scope_stale_and_expired_tickets_cannot_change_settings() -> Result<()> 
     let key = f.open(Scope::Settings)?.ticket.unwrap();
     f.state.saved.sites.insert("new.test".parse()?);
     assert!(f.run(save(key)).is_err());
-    assert!(!f.state.saved.close_tabs && !f.startup.enabled()?);
+    assert!(!f.state.saved.close_tabs && f.startup.startup_state()? == StartupState::Off);
+    Ok(())
+}
+
+#[test]
+fn stale_startup_requires_an_explicit_authorized_repair() -> Result<()> {
+    let mut f = Fixture::new()?;
+    f.startup.0.set(StartupState::Other);
+    let save = |ticket, startup| Action::Preferences {
+        ticket,
+        startup,
+        close: false,
+        minimum: None,
+        auto_updates: None,
+        password: None,
+    };
+    assert!(f.run(save(random_id(), Some(true))).is_err());
+    let first = f.open(Scope::Settings)?;
+    assert_eq!(first.startup, Some(StartupState::Other));
+    f.run(save(first.ticket.unwrap(), None))?;
+    assert_eq!(f.startup.startup_state()?, StartupState::Other);
+    let ticket = f.open(Scope::Settings)?.ticket.unwrap();
+    let result = f.run(save(ticket, Some(true)))?;
+    assert!(result.warning.is_none());
+    assert_eq!(f.startup.startup_state()?, StartupState::Current);
+    assert!(f.state.rules.is_empty());
     Ok(())
 }
 
@@ -181,7 +210,7 @@ fn wrong_scope_stale_and_expired_tickets_cannot_change_settings() -> Result<()> 
 fn settings_share_new_password_and_partial_scan_does_not_remove_block() -> Result<()> {
     let mut f = Fixture::new()?;
     let settings = f.open(Scope::Settings)?;
-    assert!(settings.sites.is_none() && settings.startup == Some(false));
+    assert!(settings.sites.is_none() && settings.startup == Some(StartupState::Off));
     let new = Secret::new(random_id());
     f.run(Action::Preferences {
         ticket: settings.ticket.unwrap(),
@@ -194,7 +223,7 @@ fn settings_share_new_password_and_partial_scan_does_not_remove_block() -> Resul
             second: new.clone(),
         }),
     })?;
-    assert!(f.startup.enabled()?);
+    assert_eq!(f.startup.startup_state()?, StartupState::Current);
     assert!(f.open(Scope::Websites).is_err());
     f.state.saved.authenticate(|_| Ok(new.clone()))?;
     let view = f.run(Action::Lock)?;

@@ -313,7 +313,9 @@ export function Settings({
         }
         save(
           close,
-          startup,
+          startup === view.startup || startup === null || startup === 'other'
+            ? null
+            : startup === 'current',
           minimum,
           view.installed ? auto : undefined,
           replace ? password : undefined,
@@ -348,15 +350,30 @@ export function Settings({
             Hidn {version}
             {!view.installed && ' · Portable'}
           </p>
-          <Switch
-            title="Start with Windows"
-            hint={
-              startup === null ? 'Startup status unavailable.' : 'Run quietly in the system tray.'
-            }
-            checked={startup === true}
-            icon={<Power />}
-            onChange={() => setStartup(!startup)}
-          />
+          {startup === 'other' ? (
+            <div className="row startup-repair">
+              <Power />
+              <span>
+                Start with Windows<small>Old startup path detected.</small>
+              </span>
+              <button type="button" className="link" onClick={() => setStartup('current')}>
+                Use this copy
+              </button>
+              <button type="button" className="link" onClick={() => setStartup('off')}>
+                Turn off
+              </button>
+            </div>
+          ) : (
+            <Switch
+              title="Start with Windows"
+              hint={
+                startup === null ? 'Startup status unavailable.' : 'Run quietly in the system tray.'
+              }
+              checked={startup === 'current'}
+              icon={<Power />}
+              onChange={() => setStartup(startup === 'current' ? 'off' : 'current')}
+            />
+          )}
           <Switch
             title="Close matching tabs"
             hint="Chrome and Edge. Save drafts first."

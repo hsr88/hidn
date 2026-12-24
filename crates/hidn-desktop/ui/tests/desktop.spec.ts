@@ -6,14 +6,15 @@ async function open(
   partial = false,
   initial = ['example.com', 'www.example.com', 'sample.test'],
   edition: 'portable' | 'installed' | 'newer' = 'installed',
+  oldStartup = false,
 ) {
   // A test-only Tauri transport. It never writes a file or starts a native scan.
   await page.addInitScript(
-    ({ ready, partial, initial, edition }) => {
+    ({ ready, partial, initial, edition, oldStartup }) => {
       const callbacks: ((event: unknown) => void)[] = []
       const listeners: Record<string, number> = {}
       let names = initial
-      let startup = false
+      let startup = oldStartup ? 'other' : 'off'
       let minimum = 10
       let autoUpdates = true
       const calls: string[] = []
@@ -45,7 +46,7 @@ async function open(
             }
             if (cmd === 'check_updates') {
               calls.push(params.manual ? 'manual' : 'auto')
-              return edition === 'newer' ? '0.3.1' : null
+              return edition === 'newer' ? '0.3.2' : null
             }
             if (cmd === 'install_update') {
               calls.push('install ' + params.version)
@@ -72,7 +73,7 @@ async function open(
                 state.ready = true
                 minimum = a.minimum
                 names = a.sites
-                startup = a.startup
+                startup = a.startup ? 'current' : 'off'
                 break
               case 'lock':
                 state.locked = true
@@ -100,11 +101,18 @@ async function open(
                   state.close = a.close
                   minimum = a.minimum ?? minimum
                   autoUpdates = a.autoUpdates ?? autoUpdates
-                  startup = a.startup ?? startup
+                  if (typeof a.startup === 'boolean') startup = a.startup ? 'current' : 'off'
                 }
                 break
               case 'cancel':
+                break
               case 'status':
+                if ((window as any).statusError) throw (window as any).statusError
+                if (a.checkStartup && startup === 'other')
+                  return {
+                    ...snapshot(),
+                    warning: 'Windows has an old startup path for Hidn. Open Settings to fix it.',
+                  }
                 break
               default:
                 throw Error()
@@ -114,7 +122,7 @@ async function open(
         },
       })
     },
-    { ready, partial, initial, edition },
+    { ready, partial, initial, edition, oldStartup },
   )
   await page.goto('/')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -135,6 +143,59 @@ async function check(page: Page, name: string) {
   if (process.env.CAPTURE)
     await page.screenshot({ path: '../../../target/desktop-' + name + '.png' })
 }
+
+test('a stale startup path changes only after an explicit choice and save', async ({ page }) => {
+  await open(page, true, false, ['example.test'], 'installed', true)
+  await expect(page.getByRole('status')).toContainText('old startup path')
+  await click(page, 'Dismiss')
+  const settings = async () => {
+    await click(page, 'Settings')
+    await enter(page)
+    await click(page, 'Continue')
+  }
+  await settings()
+  await expect(page.getByText('Old startup path detected.')).toBeVisible()
+  await check(page, 'stale-startup')
+  await click(page, 'Save settings')
+  await settings()
+  await click(page, 'Turn off')
+  await click(page, 'Back')
+  await settings()
+  await click(page, 'Use this copy')
+  await click(page, 'Save settings')
+  await settings()
+  await expect(page.getByRole('switch', { name: /Start with Windows/ })).toBeChecked()
+  await expect(page.getByText('Use this copy')).toHaveCount(0)
+
+  // Reload the fixture with the old registration and opt out instead.
+  await page.reload()
+  await click(page, 'Dismiss')
+  await settings()
+  await click(page, 'Turn off')
+  await click(page, 'Save settings')
+  await settings()
+  await expect(page.getByRole('switch', { name: /Start with Windows/ })).not.toBeChecked()
+})
+
+test('polling preserves the configuration error and clears it after recovery', async ({ page }) => {
+  await page.clock.install()
+  await open(page)
+  await expect(page.getByText('Sites are open')).toBeVisible()
+  await page.evaluate(() => {
+    ;(window as any).statusError = 'Invalid configuration. See the recovery guide.'
+  })
+  await page.clock.fastForward(5100)
+  await expect(page.getByRole('alert')).toContainText('Invalid configuration')
+  await expect(page.getByText('Try again', { exact: true })).toBeVisible()
+  await page.clock.fastForward(5100)
+  await expect(page.getByRole('alert')).toContainText('Invalid configuration')
+  await page.evaluate(() => {
+    ;(window as any).statusError = null
+  })
+  await page.clock.fastForward(5100)
+  await expect(page.getByText('Sites are open')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
 
 test('first launch, exact website selection and optional startup', async ({ page }) => {
   await open(page, false)
@@ -342,7 +403,7 @@ test('automatic check, Later, manual update and failed verification preserve loc
   page,
 }) => {
   await open(page, true, false, ['example.test'], 'newer')
-  await expect(page.getByText('Hidn 0.3.1 is available')).toBeVisible()
+  await expect(page.getByText('Hidn 0.3.2 is available')).toBeVisible()
   await check(page, 'update-banner')
   await click(page, 'Update now')
   await expect(page.getByRole('alert')).toHaveText('Verification failed.')
@@ -366,9 +427,9 @@ test('automatic check, Later, manual update and failed verification preserve loc
   await expect(page.getByRole('alert')).toHaveText('Verification failed.')
   expect(await page.evaluate(() => (window as any).calls)).toEqual([
     'auto',
-    'install 0.3.1',
-    'install 0.3.1',
-    'install 0.3.1',
+    'install 0.3.2',
+    'install 0.3.2',
+    'install 0.3.2',
   ])
 })
 
